@@ -1,10 +1,14 @@
 # PetitMesh
 
+**[English quick start](docs/QUICKSTART.en.md)** · Edit 3D meshes locally, paint regions for AI suggestions and compare the results before applying them. Click **EN** in the header to switch to English.
+
 PetitMesh（プチメッシュ）は、人が形を示し、AIが修正案を返し、同じ3D画面で見比べて採否を決めるためのローカルWebツールです。
 
 **OBJ・STL・GLB と内蔵曲面で共同編集できます。** 手で形を変え、依頼時の状態を固定し、別プロセスの案を同じ視点で比較して採用・却下できます。作業を残すには **保存・復元** を使います。未保存の形状、依頼、履歴はサーバー停止で消えます。
 
 ## 最初の 1 分
+
+初回はブラウザの優先言語が日本語なら日本語、それ以外は英語で開きます。上部の **EN / JA** で切り替えると、ブラウザがこの接続先での設定を記憶します。切り替え時はページを再読み込みします。編集中のカーブを確定し、下書きや視点を残す場合は先に **保存・復元** で保存してください。
 
 必要なものは **Node.js 22 以上、npm、WebGL 2 対応ブラウザ** です。初回は npm のパッケージ取得が必要です。手作業で編集する場合は AI の契約も Python も不要です。
 

@@ -33,6 +33,12 @@ test('AI依頼文と共通クライアントは固定IDで1件提出し、保護
   const {requestId}=await make('上に1 mm\n「青い範囲だけ」');
   const promptUrl=api+'ai-prompt/'+requestId;
   const {prompt}=await get(promptUrl);
+  const english=async link=>(await fetch(link,{headers:{'Accept-Language':'en-GB,en;q=0.9'}})).json();
+  const enPrompt=(await english(promptUrl)).prompt;
+  assert.equal(enPrompt.split('Design input ').at(-1),prompt.split('造形資料 ').at(-1));
+  const enLink=await english(url);
+  assert.match(enLink.usage,/GET \/request/);
+  assert.deepEqual(enLink.brief,(await get(url)).brief);
   const link=url+'/request/'+requestId;
   assert.equal((await get(link)).brief.requestId,requestId);
   assert.ok(prompt.includes(link) && prompt.includes('edit.cjs'));

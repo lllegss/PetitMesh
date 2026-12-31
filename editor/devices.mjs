@@ -1,3 +1,4 @@
+import { tr } from '/i18n.mjs';
 const $=id=>document.getElementById(id);
 
 export async function joinDevice() {
@@ -16,19 +17,19 @@ export async function joinDevice() {
   return new Promise(resolve=>{
     async function join(code) {
       $('joinSubmit').disabled=true;
-      message.textContent='接続中…';
+      message.textContent=tr('接続中…');
       try {
         const res=await fetch('/join',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});
         const data=await res.json();
         if (!res.ok || !data.token) {
-          message.textContent=data.error==='wrong_code' ? 'コードを確認してください。'
-            : 'PC で共有を終了して、新しい QR を作成してください。';
+          message.textContent=data.error==='wrong_code' ? tr('コードを確認してください。')
+            : tr('PC で共有を終了して、新しい QR を作成してください。');
           return;
         }
         try { sessionStorage.setItem('mesh-token',data.token); } catch { /* This tab can still edit. */ }
         dialog.close();
         resolve(data.token);
-      } catch { message.textContent='PC の共有と Wi-Fi を確認してください。'; }
+      } catch { message.textContent=tr('PC の共有と Wi-Fi を確認してください。'); }
       finally { $('joinSubmit').disabled=false; }
     }
     $('joinForm').onsubmit=e=>{ e.preventDefault(); join(input.value.trim()); };
@@ -45,7 +46,7 @@ export function setupDevices(initial,key,modelName) {
     const active=state.active;
     button.hidden=false;
     button.classList.toggle('sharing',active);
-    button.querySelector('span').textContent=active ? (data.online ? '端末接続中' : '共有中') : '端末連携';
+    button.querySelector('span').textContent=active ? (data.online ? tr('端末接続中') : tr('共有中')) : tr('端末連携');
     $('deviceSetup').hidden=active;
     $('deviceLive').hidden=!active;
     $('shareName').textContent=modelName;
@@ -54,13 +55,13 @@ export function setupDevices(initial,key,modelName) {
       network.replaceChildren(...data.networks.map(n=>new Option(n.name+' ・ '+n.address,n.address)));
       if (data.networks.some(n=>n.address===chosen)) network.value=chosen;
       $('startDevice').disabled=!network.value;
-      if (!network.value) $('deviceError').textContent='家庭内ネットワークが見つかりません。接続を確認し、開き直してください。';
+      if (!network.value) $('deviceError').textContent=tr('家庭内ネットワークが見つかりません。接続を確認し、開き直してください。');
       $('deviceQr').removeAttribute('src');
       $('deviceCode').textContent='';
       return;
     }
-    $('sharedName').textContent=data.name+(data.modelKey===key?'':'（別の作業を共有中）');
-    $('deviceState').textContent=!data.paired ? '接続待ち ・ 1 台まで' : data.online ? '接続中 ・ 編集を同期しています' : '再接続待ち ・ 端末で画面を開いてください';
+    $('sharedName').textContent=(data.modelKey?data.name:tr('サンプル曲面'))+(data.modelKey===key?'':tr('（別の作業を共有中）'));
+    $('deviceState').textContent=!data.paired ? tr('接続待ち ・ 1 台まで') : data.online ? tr('接続中 ・ 編集を同期しています') : tr('再接続待ち ・ 端末で画面を開いてください');
     $('scanDevice').hidden=data.paired;
     if (!data.paired) {
       if ($('deviceQr').getAttribute('src')!==data.qr) $('deviceQr').src=data.qr;
@@ -71,8 +72,8 @@ export function setupDevices(initial,key,modelName) {
       $('deviceCode').textContent='';
     }
     $('deviceLimit').textContent=data.paired
-      ? '通信が 15 分間途切れるか、共有開始から 4 時間で終了します。'
-      : '接続期限まで '+Math.max(0,Math.ceil((data.expires-Date.now())/1000))+' 秒。共有はこの画面を閉じても続きます。';
+      ? tr('通信が 15 分間途切れるか、共有開始から 4 時間で終了します。')
+      : tr('接続期限まで ')+Math.max(0,Math.ceil((data.expires-Date.now())/1000))+tr(' 秒。共有はこの画面を閉じても続きます。');
     timer=setTimeout(()=>refresh(),dialog.open?1500:4000);
   }
   async function refresh(action) {
@@ -90,7 +91,7 @@ export function setupDevices(initial,key,modelName) {
       if (!r.ok) throw new Error(data.error);
       display(data);
     } catch {
-      $('deviceError').textContent='接続状況を確認できません。PC のネットワークとサーバーを確認してください。';
+      $('deviceError').textContent=tr('接続状況を確認できません。PC のネットワークとサーバーを確認してください。');
       if (state.active || action) timer=setTimeout(()=>refresh(),3000);
     } finally {
       pending=false;

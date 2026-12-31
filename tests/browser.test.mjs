@@ -7,7 +7,7 @@ import { chromium } from 'playwright-core';
 import { createStudio } from '../server/app.mjs';
 import { createAdapter } from '../server/legacy-requests.mjs';
 
-async function openEditor(t, { hasTouch = false, projectRoot } = {}) {
+async function openEditor(t, { hasTouch = false, projectRoot, locale='ja-JP' } = {}) {
   const server = createStudio(undefined,projectRoot).listen(0, '127.0.0.1');
   t.after(() => server.close());
   await once(server, 'listening');
@@ -27,7 +27,7 @@ async function openEditor(t, { hasTouch = false, projectRoot } = {}) {
     args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']
   });
   t.after(() => browser.close());
-  const page = await browser.newPage({ viewport: { width: 1120, height: 720 }, hasTouch });
+  const page = await browser.newPage({ locale, viewport: { width: 1120, height: 720 }, hasTouch });
   const errors = [], external = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('request', req => { if (!req.url().startsWith(origin + '/')) external.push(req.url()); });
@@ -36,6 +36,59 @@ async function openEditor(t, { hasTouch = false, projectRoot } = {}) {
   page.setDefaultTimeout(10000);
   return { page, cli, errors, external };
 }
+
+test('English UI, prompt and language preference keep user input intact',async t=>{
+  const {page,errors,external}=await openEditor(t,{locale:'en-US'});
+  const {mkdir}=await import('node:fs/promises');
+  const capture=async name=>{
+    if (process.env.MESH_CAPTURE!=='1') return;
+    await mkdir('output/language',{recursive:true});
+    await page.screenshot({path:'output/language/'+name+'.png'});
+  };
+  assert.equal(await page.getAttribute('html','lang'),'en');
+  assert.equal(await page.textContent('#grab'),'Grab');
+  assert.equal(await page.textContent('#aiLinkCopy'),'AI link');
+  assert.equal(await page.getAttribute('#undo','aria-label'),'Undo');
+  assert.equal(await page.textContent('#request'),'Prepare request');
+  await capture('english');
+  const issues=[];
+  for (const width of [1440,1181,1120,1041,971,941,861,741,641,556,516,456,431,390,381,360,320]) {
+    await page.setViewportSize({width,height:760});
+    const bad=await page.evaluate(()=>['header','.toolbar','.tuning','#views'].filter(id=>{
+      const el=document.querySelector(id);
+      return el.scrollWidth>el.clientWidth+1 || el.getBoundingClientRect().right>innerWidth+1;
+    }));
+    if (bad.length) issues.push({width,bad});
+    if ([390,320].includes(width)) await capture('english-'+width);
+  }
+  await page.setViewportSize({width:1120,height:760});
+  await page.click('#mask');
+  assert.equal(await page.locator('#maskSelect option').first().textContent(),'Mask 1');
+  await page.click('#target'); await page.click('#model'); await page.click('#toRequest');
+  await page.fill('#note','ならす');
+  page.once('dialog',dialog=>dialog.dismiss());
+  await page.click('#language');
+  assert.equal(await page.inputValue('#note'),'ならす');
+  await page.click('#request');
+  await page.waitForSelector('#copyAiPrompt:visible');
+  await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:undefined}));
+  await page.click('#copyAiPrompt');
+  await page.waitForSelector('#aiPromptText:visible');
+  const prompt=await page.inputValue('#aiPromptText');
+  assert.match(prompt,/^Submit one proposal/);
+  assert.ok(prompt.includes('ならす'));
+  await capture('request');
+  page.once('dialog',dialog=>dialog.accept());
+  await Promise.all([page.waitForEvent('load'),page.click('#language')]);
+  await page.waitForSelector('#status.online');
+  assert.equal(await page.getAttribute('html','lang'),'ja');
+  assert.equal(await page.textContent('#grab'),'つかむ');
+  await page.reload(); await page.waitForSelector('#status.online');
+  assert.equal(await page.textContent('#grab'),'つかむ');
+  assert.deepEqual(issues,[]);
+  assert.deepEqual(errors,[]);
+  assert.deepEqual(external,[]);
+});
 
 test('膨縮のCtrl反転・Shiftならしは一筆だけ。設定は選択と強さを奪わない',async t=>{
   const {page,errors}=await openEditor(t);

@@ -21,6 +21,20 @@ h2 { font-size: 16px; font-weight: 600; letter-spacing: .04em }
 #status { margin-left: auto; font-size: 12px; color: var(--muted) }
 #status::before { content: ''; display: inline-block; border-radius: 50%; width: 7px; height: 7px; margin: 0 8px 1px 0; background: var(--accent) }
 #status.online::before { background: #63d7b2 }
+#language { padding:4px 6px; font-size:12px; font-weight:600; margin-left:auto }
+#language + #status { margin-left:0; white-space:nowrap }
+:lang(en) #aiLinkCopy span { margin-left:3px }
+@media(max-width:1100px) { header:has(#language) { gap:6px; padding-inline:8px } }
+@media(max-width:780px) { header:has(#language) #revision { display:none } }
+@media(max-width:455px) {
+  header:has(#language) .logo { display:none }
+  header:has(#language) #refToggle { font-size:0; gap:0; padding:5px }
+  header:has(#language) #refToggle svg { display:block }
+}
+@media(max-width:380px) {
+  header:has(#language) #status { display:none }
+  header:has(#language) #language { padding-inline:4px }
+}
 main { display: grid; grid-template-columns: minmax(0,1fr) 304px; height: calc(100dvh - 54px) }
 .viewer { display: flex; flex-direction: column; min-width: 0 }
 main.folded { grid-template-columns: minmax(0,1fr) }
@@ -689,6 +703,12 @@ header .label { max-width:15vw; white-space:nowrap; overflow:hidden; text-overfl
 #axisView { width:auto; padding:4px; font-size:12px }
 .viewer:has(.align) footer span { display:none }
 .viewer:has(.align) footer::before { content:"画像をドラッグで移動 ・ ホイールで拡大縮小 ・ Shift で微調整 ・ Esc で位置を確定"; color:#9aeee1 }
+html:lang(en) .viewer:has(.align) footer::before { content:"Drag to align · Scroll to zoom · Shift for fine adjustments · Esc to finish" }
+@media(max-width:555px) {
+  html:lang(en) #views button { font-size:11px; padding-inline:6px }
+  html:lang(en) .tuning { gap:4px; font-size:11px }
+  html:lang(en) #mirror { padding-inline:3px }
+}
 #overlayBar .group button { min-width:30px }
 #overlayBar #overlayScale { min-width:50px }
 @media(max-width:800px) {

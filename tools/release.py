@@ -15,7 +15,7 @@ START.cmd package.json package-lock.json
 ai/cli.mjs ai/edit.cjs ai/local.mjs
 core/brief.mjs core/brush.mjs core/sample.mjs core/sample.py core/smooth.py
 docs/AI.md docs/DESIGN.md docs/QUICKSTART.en.md docs/RELEASE.md
-editor/devices.mjs editor/editor.mjs editor/index.html editor/style.css editor/viewer.mjs
+editor/devices.mjs editor/editor.mjs editor/en.mjs editor/i18n.mjs editor/index.html editor/style.css editor/viewer.mjs
 server/app.mjs server/ai-link.mjs server/devices.mjs server/legacy-requests.mjs server/model-io.mjs
 server/projects.mjs server/sample.mjs server/start.mjs server/workspace.mjs
 tests/ai.test.mjs tests/browser.test.mjs tests/devices.test.mjs

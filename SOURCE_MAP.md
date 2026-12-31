@@ -8,6 +8,7 @@
 | --- | --- |
 | Windows の起動、依存関係 | [START.cmd](START.cmd) ・ [package.json](package.json) ・ [package-lock.json](package-lock.json) |
 | 画面、表示、頂点の選択 | [editor/index.html](editor/index.html) ・ [style.css](editor/style.css) ・ [editor.mjs](editor/editor.mjs) |
+| 日本語・英語の選択と画面翻訳 | [i18n.mjs](editor/i18n.mjs) ・ [英語の表示文](editor/en.mjs) ・ [AI 依頼文](server/ai-link.mjs) |
 | 参照画像の切り替え・拡大、点と範囲、メモのブラウザ内保存 | [editor/editor.mjs](editor/editor.mjs) の `setupReferences`、[画面](editor/index.html) と [スタイル](editor/style.css) |
 | 画像全体・登録箇所・AI 見本の重ね表示、位置合わせ、視点復元 | [viewer.mjs](editor/viewer.mjs) の `createImageOverlay`、[editor.mjs](editor/editor.mjs) の `cropRect` と `overlay.show` |
 | 小窓の視点登録、切り替え、メインと入替、移動とサイズ変更 | [viewer.mjs](editor/viewer.mjs) の `createPinnedView` と `createImageOverlay`、[画面](editor/index.html) の `#pinned`、[スタイル](editor/style.css) |

@@ -1,3 +1,4 @@
+import { tr } from '/i18n.mjs';
 import * as T from 'three';
 import { OrbitControls } from '/OrbitControls.js';
 import { beginStroke, flowBrushes, fitLine } from '/brush.mjs';
@@ -120,11 +121,11 @@ function displaySettings({scene,renderer,surface,wire,grid,marker,light,colors,c
   scene.add(dots);
   const plane=new T.Plane();
   const hints={
-    solid:'ワイヤーもオンにすると、面に辺を重ねます。',
-    overlay:'金色の辺はマスクです。通常をオフにすると、ワイヤーだけが残ります。',
-    wire:'金色の辺はマスクです。透過で裏側の辺も見えます。',
-    silhouette:'陰影を消して輪郭を確認します。',
-    change:'基準面の法線方向の変化です。青は内側、オレンジは外側、灰色は変化なし。'
+    solid:tr('ワイヤーもオンにすると、面に辺を重ねます。'),
+    overlay:tr('金色の辺はマスクです。通常をオフにすると、ワイヤーだけが残ります。'),
+    wire:tr('金色の辺はマスクです。透過で裏側の辺も見えます。'),
+    silhouette:tr('陰影を消して輪郭を確認します。'),
+    change:tr('基準面の法線方向の変化です。青は内側、オレンジは外側、灰色は変化なし。')
   };
   const layers=$('layers'), modes=$('stage').querySelectorAll('[data-look]'), axes=panel.querySelectorAll('[data-slice]');
   const check=id=>$(id).checked;
@@ -271,7 +272,7 @@ function displaySettings({scene,renderer,surface,wire,grid,marker,light,colors,c
       heatColors.setXYZ(i,col.r,col.g,col.b);
     }
     heatColors.needsUpdate=true;
-    $('changeBase').textContent=ref===base?'原型比':'依頼時比';
+    $('changeBase').textContent=ref===base?tr('原型比'):tr('依頼時比');
     const mm=Number(max.toPrecision(3));
     $('changeMin').textContent=max?'−'+mm:'';
     $('changeMax').textContent=(max?'+'+mm:'0')+' mm';
@@ -364,7 +365,7 @@ function displaySettings({scene,renderer,surface,wire,grid,marker,light,colors,c
     for (const input of panel.querySelectorAll('input[type=range]'))
       input.nextElementSibling.value=input.value+(input.id.startsWith('light')?'°':'%');
     $('lookHint').textContent=hints[mode];
-    $('lightHint').textContent=shaded?'光は視点に追従します。角度は画面の正面が基準です。':'通常をオンにすると光源を調整できます。';
+    $('lightHint').textContent=shaded?tr('光は視点に追従します。角度は画面の正面が基準です。'):tr('通常をオンにすると光源を調整できます。');
     $('lightAngle').disabled=$('lightHeight').disabled=!shaded;
     $('changeLegend').hidden=mode!=='change';
     $('alphaRow').hidden=!xray;
@@ -534,7 +535,7 @@ export function createViewer({ positionsMm, triangles, model }, graph, onSelect,
       }
       const pin=document.createElement('button');
       pin.textContent=i+1;
-      pin.setAttribute('aria-label','場所 '+(i+1)+' の指示');
+      pin.setAttribute('aria-label',tr('場所 ')+(i+1)+tr(' の指示'));
       pin.disabled=i===active;
       pin.onclick=()=>config.onRegion(i);
       pin.classList.toggle('active',i===active);
@@ -623,7 +624,7 @@ export function createViewer({ positionsMm, triangles, model }, graph, onSelect,
     if (draft && next.editRevision !== config.editRevision) {
       draft = null;
       $('failure').hidden = false;
-      $('failure').textContent = '別の編集で作業版が変わったため、未確定のカーブを解除しました。';
+      $('failure').textContent = tr('別の編集で作業版が変わったため、未確定のカーブを解除しました。');
     }
     const changed=config!==next;
     config = next;
@@ -746,7 +747,7 @@ export function createViewer({ positionsMm, triangles, model }, graph, onSelect,
     $('views').hidden = enabled;
     $('cancelCurve').hidden = $('applyCurve').hidden = !draft;
     if (!draft) {
-      $('curveStep').textContent = '動かす部分をなぞる';
+      $('curveStep').textContent = tr('動かす部分をなぞる');
       $('handles').replaceChildren();
       $('curveLinks').removeAttribute('d');
       polyline('curveBase',[]);
@@ -782,8 +783,8 @@ export function createViewer({ positionsMm, triangles, model }, graph, onSelect,
     shape(result.points);
     displayed = null;
     $('applyCurve').disabled = !result.changed;
-    $('curveStep').textContent = drag?.path ? '仕上がり線を描画中'
-      : result.changed ? '目標まで '+Math.round(config.strength*100)+'%' : '白い点を動かす・線を描き直す';
+    $('curveStep').textContent = drag?.path ? tr('仕上がり線を描画中')
+      : result.changed ? tr('目標まで ')+Math.round(config.strength*100)+'%' : tr('白い点を動かす・線を描き直す');
     canvas.style.cursor = drag ? 'grabbing' : 'crosshair';
     draw();
   }
@@ -852,7 +853,7 @@ export function createViewer({ positionsMm, triangles, model }, graph, onSelect,
     if (ids) {
       if (ids.length<3) {
         curveUI();
-        $('curveStep').textContent = 'もう少し長くなぞってください';
+        $('curveStep').textContent = tr('もう少し長くなぞってください');
         return;
       }
       draft = new CurveDraft(ids,config.points,graph,config.mask);
@@ -938,7 +939,7 @@ export function createViewer({ positionsMm, triangles, model }, graph, onSelect,
       if (e.shiftKey && (drag.axis || move.length()>2)) {
         drag.axis ??= Math.abs(dx)>Math.abs(dy) ? 'x' : 'y';
         move[drag.axis==='x' ? 'y' : 'x'] = 0;
-        $('guide').textContent = drag.axis==='x' ? '左右に固定 ・ Shift を離すと自由移動' : '上下に固定 ・ Shift を離すと自由移動';
+        $('guide').textContent = drag.axis==='x' ? tr('左右に固定 ・ Shift を離すと自由移動') : tr('上下に固定 ・ Shift を離すと自由移動');
       } else if (!e.shiftKey) {
         drag.axis = null;
         $('guide').textContent = drag.guide;
@@ -987,8 +988,8 @@ export function createViewer({ positionsMm, triangles, model }, graph, onSelect,
     notice.hidden=true;
     const {mode,mask,target,aiLocks}=config;
     if (mode==='mask' || mode==='curve' || (target && config.erase)) return;
-    const reason=mask.has(id) ? 'マスクで保護中' : graph.boundary.has(id) ? '外周を固定中'
-      : target && aiLocks.has(id) ? 'AI 案の変更を保護中' : '';
+    const reason=mask.has(id) ? tr('マスクで保護中') : graph.boundary.has(id) ? tr('外周を固定中')
+      : target && aiLocks.has(id) ? tr('AI 案の変更を保護中') : '';
     if (!reason) return;
     const rect=canvas.getBoundingClientRect();
     notice.textContent=reason;
@@ -1164,7 +1165,7 @@ export function createViewer({ positionsMm, triangles, model }, graph, onSelect,
   }
   function captureRegion() {
     if (drag || pinch || !config?.target?.size || !canvas.clientWidth || !canvas.clientHeight)
-      throw new Error('3D 表示で範囲を塗ってから撮影してください。');
+      throw new Error(tr('3D 表示で範囲を塗ってから撮影してください。'));
     // Read only our WebGL canvas, immediately after rendering without hover.
     // No browser chrome, reference overlays or other windows are captured.
     const image=document.createElement('canvas');
@@ -1180,7 +1181,7 @@ export function createViewer({ positionsMm, triangles, model }, graph, onSelect,
     paint(null,config.locked);
     draw(false);
     const jpeg=image.toDataURL('image/jpeg',.85).split(',')[1];
-    if (!jpeg || jpeg.length>400000) throw new Error('撮影できませんでした。表示を調整して再度お試しください。');
+    if (!jpeg || jpeg.length>400000) throw new Error(tr('撮影できませんでした。表示を調整して再度お試しください。'));
     return {camera:cameraState(),jpeg};
   }
   return { show, cameraState, captureRegion, curveHistory, curveTravel, overlay, toggleWire:display.toggleWire,
@@ -1253,7 +1254,7 @@ function createImageOverlay(canvas, camera, controls, scale, draw) {
     layer.classList.toggle('align', on);
     $('alignTools').hidden = !on;
     $('alignImage').setAttribute('aria-pressed', on);
-    $('alignImage').textContent = on ? '位置を確定' : '位置合わせ';
+    $('alignImage').textContent = on ? tr('位置を確定') : tr('位置合わせ');
     $('restoreImageView').disabled = on;
   }
   function visible(on) {
@@ -1281,7 +1282,7 @@ function createImageOverlay(canvas, camera, controls, scale, draw) {
     if (source === next) return;
     source = next;
     referenceImage(img,source);
-    $('overlayEye').title = source.name + ' ・ 表示切り替え (R)';
+    $('overlayEye').title = source.name + tr(' ・ 表示切り替え (R)');
   }
   function show({blob, src, name, w, h, crop = [0,0,w,h], points, id, mark, annotation}) {
     removedPins=null;
@@ -1314,7 +1315,7 @@ function createImageOverlay(canvas, camera, controls, scale, draw) {
   function shelf() {
     const n=pinned.views.length;
     $('viewShelf').hidden=!n && !removedPins;
-    $('showPins').textContent='固定視点を開く（'+n+'）';
+    $('showPins').textContent=tr('固定視点を開く（')+n+tr('）');
     $('showPins').hidden=$('clearPins').hidden=!n;
     $('undoPins').hidden=$('dismissPins').hidden=!removedPins;
   }
@@ -1512,9 +1513,9 @@ function createPinnedView(draw, restore, snapshot, hideMain) {
     mainSource = source;
     const hidden = $('overlayLayer').hidden;
     const toggle = pin && (box.hidden || hidden);
-    label.textContent = toggle ? (box.hidden ? '小窓を表示' : '小窓を隠す')
-      : !pin ? '小窓に固定' : pin.source === mainSource ? '小窓を更新' : '小窓に追加';
-    button.title = toggle ? label.textContent : 'この視点を小窓に固定してメインの画像を隠す';
+    label.textContent = toggle ? (box.hidden ? tr('小窓を表示') : tr('小窓を隠す'))
+      : !pin ? tr('小窓に固定') : pin.source === mainSource ? tr('小窓を更新') : tr('小窓に追加');
+    button.title = toggle ? label.textContent : tr('この視点を小窓に固定してメインの画像を隠す');
     button.disabled = hidden && !pin;
   }
   function fit() {
@@ -1584,9 +1585,9 @@ function createPinnedView(draw, restore, snapshot, hideMain) {
   }
   function viewName({camera,target,source,opacity},index) {
     const {x,y,z} = camera.position.clone().sub(target).normalize();
-    const name = Math.abs(y)>.999 ? (y>0?'真上':'真下') : Math.abs(z)>.999 ? (z>0?'正面':'背面')
-      : Math.abs(x)>.999 ? (x>0?'右側':'左側') : '斜め';
-    const description = opacity ? source.name+(source.mark ? ' #'+source.mark : '') : 'モデルのみ';
+    const name = Math.abs(y)>.999 ? (y>0?tr('真上'):tr('真下')) : Math.abs(z)>.999 ? (z>0?tr('正面'):tr('背面'))
+      : Math.abs(x)>.999 ? (x>0?tr('右側'):tr('左側')) : tr('斜め');
+    const description = opacity ? source.name+(source.mark ? ' #'+source.mark : '') : tr('モデルのみ');
     return (index+1)+' '+name+'　'+description;
   }
   function save(view, add = !pin || pin.source !== view.source) {
@@ -1799,5 +1800,5 @@ function drawContours(pin,img,model) {
   }
   ctx.putImageData(out,0,0);
   $('diffLevel').disabled=transparent;
-  $('diffHint').textContent=count<5?'見本を検出できません':transparent?'透過画像の輪郭':'';
+  $('diffHint').textContent=count<5?tr('見本を検出できません'):transparent?tr('透過画像の輪郭'):'';
 }

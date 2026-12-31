@@ -6,6 +6,36 @@ import {createStudio} from '../server/app.mjs';
 import {chromium} from 'playwright-core';
 import decodeQR from 'jsqr';
 
+test('English phone pairing loads the local translation and preserves the session on language switch',async t=>{
+  const address='127.0.0.1';
+  const options={interfaces:()=>[{name:'Test',address,netmask:'255.0.0.0'}]};
+  const server=createStudio(undefined,undefined,options).listen(0,address);
+  t.after(()=>server.close());
+  await once(server,'listening');
+  const origin='http://'+address+':'+server.address().port;
+  const sharing=await fetch(origin+'/api/v1/devices',{
+    method:'POST',headers:{origin,'Content-Type':'application/json'},
+    body:JSON.stringify({action:'start',address,modelKey:''})
+  }).then(r=>r.json());
+  const browser=await chromium.launch({channel:process.env.MESH_STUDIO_BROWSER||'chrome',headless:true,
+    args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+  t.after(()=>browser.close());
+  const phone=await browser.newPage({locale:'en-GB',viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+  await phone.goto(sharing.address);
+  await phone.waitForSelector('#joinDevice[open]');
+  assert.equal(await phone.textContent('#joinTitle'),'Connect to PetitMesh');
+  await phone.fill('#joinCode',sharing.code);
+  await phone.click('#joinSubmit');
+  await phone.waitForSelector('#status.online');
+  assert.equal(await phone.textContent('#grab'),'Grab');
+  assert.ok(await phone.isHidden('#aiLinkCopy'));
+  assert.ok(await phone.evaluate(()=>document.body.scrollWidth<=innerWidth));
+  await Promise.all([phone.waitForEvent('load'),phone.tap('#language')]);
+  await phone.waitForSelector('#status.online');
+  assert.equal(await phone.textContent('#grab'),'つかむ');
+  assert.ok(await phone.isHidden('#joinDevice'));
+});
+
 test('PC とタッチ端末でつかむ・ピンチ・Undo・AI 案の採用を同期し、共有を終了できる',async t=>{
   const options={interfaces:()=>[{name:'Test',address:'127.0.0.1',netmask:'255.0.0.0'}]};
   const server=createStudio(undefined,undefined,options).listen(0,'127.0.0.1');
@@ -15,8 +45,8 @@ test('PC とタッチ端末でつかむ・ピンチ・Undo・AI 案の採用を�
   const browser=await chromium.launch({channel:process.env.MESH_STUDIO_BROWSER||'chrome',headless:true,
     args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
   t.after(()=>browser.close());
-  const desktop=await browser.newPage({viewport:{width:1280,height:800}});
-  const tablet=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+  const desktop=await browser.newPage({locale:'ja-JP',viewport:{width:1280,height:800}});
+  const tablet=await browser.newPage({locale:'ja-JP',viewport:{width:390,height:844},hasTouch:true,isMobile:true});
   const errors=[];
   for (const page of [desktop,tablet]) {
     page.on('pageerror',e=>errors.push(e.message));

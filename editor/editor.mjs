@@ -1,45 +1,47 @@
+import { tr, language, localize, switchLanguage } from '/i18n.mjs';
 import { topology, region, mirrorMap } from '/brush.mjs';
 import { createViewer, viewCamera } from '/viewer.mjs';
 
+localize();
 const $ = id => document.getElementById(id);
 const views = [...document.querySelectorAll('[data-view]')];
 const tools = [...document.querySelectorAll('[data-tool]')];
 const guide = {
-  grab:'ドラッグで自由移動 ・ Shift で縦横固定',
-  inflate:'膨らます ・ Ctrl でへこます ・ Shift でならす',
-  deflate:'へこます ・ Ctrl で膨らます ・ Shift でならす',
-  smooth:'長押しで徐々にならす',
-  restore:'なぞった部分を原型に近づける',
-  mask:'水色の面・金色の辺を固定 ・ Shift で消す',
-  target:'青く塗った部分を AI に依頼 ・ Shift で消す',
-  curve:'面をなぞり、白い点か手描きで調整'
+  grab:tr('ドラッグで自由移動 ・ Shift で縦横固定'),
+  inflate:tr('膨らます ・ Ctrl でへこます ・ Shift でならす'),
+  deflate:tr('へこます ・ Ctrl で膨らます ・ Shift でならす'),
+  smooth:tr('長押しで徐々にならす'),
+  restore:tr('なぞった部分を原型に近づける'),
+  mask:tr('水色の面・金色の辺を固定 ・ Shift で消す'),
+  target:tr('青く塗った部分を AI に依頼 ・ Shift で消す'),
+  curve:tr('面をなぞり、白い点か手描きで調整')
 };
 const messages = {
-  too_large:'画像データが大きすぎます。画像の数や大きさを減らしてください。',
-  bad_project:'保存した作業を読み込めません。データと原型を確認してください。',
-  invalid_views:'添付できる固定視点は 6 件までです。視点の設定を確認してください。',
-  invalid_blend:'反映率は 1〜100% にしてください。',
-  protected_vertex:'保護された点です。マスクを消すか別の場所を選んでください。',
-  nothing_to_redo:'やり直せる変更はありません。',
-  stale_scene: '作業版が変わりました。更新した形を確認してください。',
-  all_protected: '選択範囲がすべて保護されています。',
-  invalid_target:'AI に変えてほしい部分を塗ってください。',
-  invalid_regions:'場所ごとの範囲と指示を確認してください。',
-  invalid_screenshot:'スクショを撮り直してください。',
-  invalid_mask:'マスクの名前や選択を確認してください。',
-  duplicate_mask:'同じ名前のマスクがあります。別の名前にしてください。',
-  invalid_reference:'見本の画像を選び直してください。',
-  invalid_model:'形式や頂点・面の情報を確認してください。現在の作業は変わっていません。',
-  unsupported_format:'OBJ・STL・GLB のいずれかを選んでください。',
-  invalid_polygon:'三角形に分けられない面があります。面を三角形化してから読み込んでください。',
-  invalid_scale:'寸法を確認できません。単位や形状を確認してください。',
-  animated_model:'骨・アニメーション付きのファイルです。Blenderで静止形状を書き出してください。',
-  unsupported_glb:'圧縮・モーフ・三角形以外を含む GLB には対応していません。',
-  model_limit:'24 MiB、12万頂点、24万三角形以内のモデルを選んでください。',
-  missing_model:'この作業は終了しました。トップ画面の「保存・復元」から開き直してください。',
-  invalid_delta: '移動量を小さくしてください。',
-  already_decided: 'この案はすでに処理されました。',
-  select_point: '曲面上の点を選び直してください。'
+  too_large:tr('画像データが大きすぎます。画像の数や大きさを減らしてください。'),
+  bad_project:tr('保存した作業を読み込めません。データと原型を確認してください。'),
+  invalid_views:tr('添付できる固定視点は 6 件までです。視点の設定を確認してください。'),
+  invalid_blend:tr('反映率は 1〜100% にしてください。'),
+  protected_vertex:tr('保護された点です。マスクを消すか別の場所を選んでください。'),
+  nothing_to_redo:tr('やり直せる変更はありません。'),
+  stale_scene: tr('作業版が変わりました。更新した形を確認してください。'),
+  all_protected: tr('選択範囲がすべて保護されています。'),
+  invalid_target:tr('AI に変えてほしい部分を塗ってください。'),
+  invalid_regions:tr('場所ごとの範囲と指示を確認してください。'),
+  invalid_screenshot:tr('スクショを撮り直してください。'),
+  invalid_mask:tr('マスクの名前や選択を確認してください。'),
+  duplicate_mask:tr('同じ名前のマスクがあります。別の名前にしてください。'),
+  invalid_reference:tr('見本の画像を選び直してください。'),
+  invalid_model:tr('形式や頂点・面の情報を確認してください。現在の作業は変わっていません。'),
+  unsupported_format:tr('OBJ・STL・GLB のいずれかを選んでください。'),
+  invalid_polygon:tr('三角形に分けられない面があります。面を三角形化してから読み込んでください。'),
+  invalid_scale:tr('寸法を確認できません。単位や形状を確認してください。'),
+  animated_model:tr('骨・アニメーション付きのファイルです。Blenderで静止形状を書き出してください。'),
+  unsupported_glb:tr('圧縮・モーフ・三角形以外を含む GLB には対応していません。'),
+  model_limit:tr('24 MiB、12万頂点、24万三角形以内のモデルを選んでください。'),
+  missing_model:tr('この作業は終了しました。トップ画面の「保存・復元」から開き直してください。'),
+  invalid_delta: tr('移動量を小さくしてください。'),
+  already_decided: tr('この案はすでに処理されました。'),
+  select_point: tr('曲面上の点を選び直してください。')
 };
 const query = new URLSearchParams(location.search);
 const modelKey = query.get('model') ?? '';
@@ -49,7 +51,7 @@ async function api(resource, data, origin = '') {
   const prefix = modelKey && !origin ? 'models/'+modelKey+'/' : '';
   const response = await fetch(origin + '/api/v1/' + prefix + resource, {
     redirect:'error', signal:mobile ? AbortSignal.timeout(20000) : undefined,
-    headers:{...(data && {'Content-Type':'application/json'}),...(token && !origin && {Authorization:'Bearer '+token})},
+    headers:{...(resource.startsWith('ai-prompt/') && {'Accept-Language':language}),...(data && {'Content-Type':'application/json'}),...(token && !origin && {Authorization:'Bearer '+token})},
     ...(data && {
       method: resource === 'selection' ? 'PUT' : 'POST',
       body: JSON.stringify(data)
@@ -57,7 +59,7 @@ async function api(resource, data, origin = '') {
   });
   if (resource==='export' && response.ok) return response.blob();
   const result = await response.json();
-  if (!response.ok) throw new Error(messages[result.error] ?? '操作に失敗しました。接続と作業版を確認してください。');
+  if (!response.ok) throw new Error(messages[result.error] ?? tr('操作に失敗しました。接続と作業版を確認してください。'));
   return result;
 }
 
@@ -70,29 +72,29 @@ async function init() {
   const [base, initial] = await Promise.all([api('base'), api('workspace')]);
   if (!initial.maskIds) {
     $('failure').hidden = false;
-    $('status').textContent = '旧版';
-    $('failure').textContent = 'このサーバーは旧版です。';
+    $('status').textContent = tr('旧版');
+    $('failure').textContent = tr('このサーバーは旧版です。');
     const link = document.createElement('a');
     link.href = 'http://127.0.0.1:9343/';
-    link.textContent = '軽量版を開く';
+    link.textContent = tr('軽量版を開く');
     $('failure').append(link);
     return;
   }
   const graph = topology(base.triangles, base.positionsMm.length,base.model);
   $('meshCounts').textContent = $('detailCounts').textContent =
-    initial.vertexCount.toLocaleString('ja-JP') + ' 頂点　 /　' + initial.triangleCount.toLocaleString('ja-JP') + ' 面　 /　mm';
+    initial.vertexCount.toLocaleString(language) + tr(' 頂点　 /　') + initial.triangleCount.toLocaleString(language) + tr(' 面　 /　mm');
   graph.mirror = mirrorMap(base.positionsMm,base.model);
   if (base.model) {
     const label = document.querySelector('header .label');
     label.textContent = label.title = base.model.name;
     document.title = base.model.name+' · PetitMesh';
-    $('model').setAttribute('aria-label',base.model.name+' の3D表示');
+    $('model').setAttribute('aria-label',base.model.name+tr(' の3D表示'));
     const slider = $('radius');
     slider.min = graph.minRadius;
     slider.max = graph.maxRadius;
     slider.step = Math.min(1,10**Math.floor(Math.log10(graph.factor)));
     slider.value = graph.factor*16;
-    $('mirror').title = graph.mirror ? '原型の中心から X 方向に対称な頂点を編集' : '左右の頂点が対応しないためオフ';
+    $('mirror').title = graph.mirror ? tr('原型の中心から X 方向に対称な頂点を編集') : tr('左右の頂点が対応しないためオフ');
   }
   let state = initial, mode = 'grab', view = 'work', busy = false, detail = null;
   const smoothDialog=$('smoothDialog'), smoothPower=$('smoothPower');
@@ -133,6 +135,9 @@ async function init() {
   let mirror = false, erase = false, whole = false, hideMask = false;
   let lastMaskList, lastActiveMask=initial.activeMask;
   const maskSelect=$('maskSelect'), maskDialog=$('maskDialog'), maskName=$('maskName');
+  // The initial mask has a legacy name in saved projects. Only localize its label.
+  const maskLabel=name=>language==='en' && name==='マスク 1' && !state.maskList?.some(m=>m.name==='Mask 1')
+    ? 'Mask 1' : name;
   const activeName=()=>state.maskList?.[state.activeMask].name;
   const maskKey=()=>state.maskList?.[state.activeMask].id ?? activeName();
   const editRevision=()=>state.editRevision ?? state.revision;
@@ -146,9 +151,9 @@ async function init() {
   for (const tab of tabs) tab.onclick=()=>inspect(tab.dataset.page);
   $('closeInspector').onclick=()=>panel(false);
   $('requestShortcut').onclick=openRequest;
-  $('modelName').textContent=base.model?.name ?? 'サンプル曲面';
+  $('modelName').textContent=base.model?.name ?? tr('サンプル曲面');
   $('modelStats').textContent=$('meshCounts').textContent;
-  $('modelScale').textContent=base.model ? '原型の寸法　'+base.model.bounds.dimensions.map(v=>Number(v.toPrecision(5))).join(' × ')+' mm' : '';
+  $('modelScale').textContent=base.model ? tr('原型の寸法　')+base.model.bounds.dimensions.map(v=>Number(v.toPrecision(5))).join(' × ')+' mm' : '';
   const narrow = matchMedia('(max-width:940px)');
   function panel(open) {
     if (open && narrow.matches && !$('pinned').hidden) $('pinHide').click();
@@ -201,6 +206,13 @@ async function init() {
     buttons();
   }
   $('pinList').addEventListener('viewschanged',viewChoices);
+  $('language').disabled=false;
+  $('language').onclick=()=>{
+    if (busy || viewer.isDragging()) return;
+    switchLanguage(viewer.curveHistory() || state.revision || regions.some(r=>r.ids.size || r.note || r.shot)
+      || attachment || draftNote || $('note').value || $('commonNote').value || !$('references').hidden
+      || !$('pinned').hidden || !$('viewShelf').hidden || !!document.querySelector('.align'));
+  };
   let draftRadius = Number($('radius').value), draftNote = '';
   const radius = () => draftRadius;
   const selected = () => state.selection?.vertexId;
@@ -289,8 +301,8 @@ async function init() {
   };
   $('commonNote').oninput=changedRegion;
   function regionSummary(row,note,count,image) {
-    row.querySelector('span').textContent=note.trim() || (count ? '指示なし' : '範囲を塗る');
-    row.querySelector('small').textContent=count+' 点'+(image?' ・ 画像':'');
+    row.querySelector('span').textContent=note.trim() || (count ? tr('指示なし') : tr('範囲を塗る'));
+    row.querySelector('small').textContent=count+tr(' 点')+(image?tr(' ・ 画像'):'');
     row.title=note;
   }
   function regionUI(painting,request) {
@@ -327,11 +339,11 @@ async function init() {
       list.scrollTop=item.offsetTop-list.offsetTop+item.offsetHeight-list.clientHeight;
     if (!show) return;
     const multi=regions.length>1;
-    $('regionLabel').textContent=multi ? '場所 '+(active+1)+' への指示' : 'この場所への指示';
+    $('regionLabel').textContent=multi ? tr('場所 ')+(active+1)+tr(' への指示') : tr('この場所への指示');
     $('removeRegion').hidden=!multi;
     $('commonNote').hidden=!multi && !$('commonNote').value;
-    $('clearTarget').textContent=multi ? '範囲を消去' : '全解除';
-    $('captureRegion').textContent=activeRegion.shot?'撮り直す':'スクショを添付';
+    $('clearTarget').textContent=multi ? tr('範囲を消去') : tr('全解除');
+    $('captureRegion').textContent=activeRegion.shot?tr('撮り直す'):tr('スクショを添付');
     $('regionShot').hidden=!activeRegion.shot;
     if (activeRegion.shot) {
       const src='data:image/jpeg;base64,'+activeRegion.shot.jpeg;
@@ -341,9 +353,9 @@ async function init() {
     const status=$('regionStatus');
     status.classList.toggle('warn',invalid>=0 && (multi || activeRegion.stale));
     status.textContent=invalid>=0 && (multi || activeRegion.stale)
-      ? '場所 '+(invalid+1)+(regions[invalid].stale?' の形か範囲が変わりました。画像を撮り直すか外してください。':' に変更できる範囲を塗ってください。')
-      : multi?'番号で場所を切り替えます。青は選択中、薄青はほかの場所です。'
-      : activeRegion.shot?'3D 表示だけを添付します。':'';
+      ? tr('場所 ')+(invalid+1)+(regions[invalid].stale?tr(' の形か範囲が変わりました。画像を撮り直すか外してください。'):tr(' に変更できる範囲を塗ってください。'))
+      : multi?tr('番号で場所を切り替えます。青は選択中、薄青はほかの場所です。')
+      : activeRegion.shot?tr('3D 表示だけを添付します。'):'';
   }
   $('overlayCrop').onclick = () => {
     const comparison = view === 'proposal' || view === 'snapshot';
@@ -358,23 +370,23 @@ async function init() {
 
   function targetInfo(request, count) {
     const sample = request ? request.reference : attachment;
-    $('selectionTitle').textContent = 'AI 範囲　' + count + ' 頂点';
+    $('selectionTitle').textContent = tr('AI 範囲　') + count + tr(' 頂点');
     const target=activeRegion.ids;
     const excluded=request ? 0 : target.size-count;
-    $('targetCount').textContent = 'AI ' + count + ' 点';
-    $('targetCount').title=excluded ? '保護中 '+excluded+' 点は依頼から除外されます' : '依頼する頂点数';
+    $('targetCount').textContent = 'AI ' + count + tr(' 点');
+    $('targetCount').title=excluded ? tr('保護中 ')+excluded+tr(' 点は依頼から除外されます') : tr('依頼する頂点数');
     $('targetBar').classList.toggle('excluded',excluded>0);
-    $('targetHint').textContent = request ? '依頼時に青く塗った範囲です。'
-      : excluded ? '塗った '+target.size+' 点のうち '+excluded+' 点は保護中です。保護を外すと範囲に戻ります。'
-      : count ? '青い部分だけを変更できます。水色と紫は固定です。'
-        : 'モデルをなぞって、変えてほしい部分を青く塗ります。';
-    $('intent').textContent = sample || request?.views?.some(v=>v.reference) ? '見本の形に近づける' : '塗った範囲';
+    $('targetHint').textContent = request ? tr('依頼時に青く塗った範囲です。')
+      : excluded ? tr('塗った ')+target.size+tr(' 点のうち ')+excluded+tr(' 点は保護中です。保護を外すと範囲に戻ります。')
+      : count ? tr('青い部分だけを変更できます。水色と紫は固定です。')
+        : tr('モデルをなぞって、変えてほしい部分を青く塗ります。');
+    $('intent').textContent = sample || request?.views?.some(v=>v.reference) ? tr('見本の形に近づける') : tr('塗った範囲');
     $('refAttachment').hidden = $('detach').hidden = !sample;
-    $('pickReference').textContent = sample ? '見本を変更' : '参照画像から見本を選ぶ';
+    $('pickReference').textContent = sample ? tr('見本を変更') : tr('参照画像から見本を選ぶ');
     $('targetActions').hidden = !!request;
     $('attachedViews').hidden = !request?.views?.length;
     $('attachedViews').textContent = request?.views?.map(v=>v.label).join(' ／ ') ?? '';
-    $('cropHint').textContent = sample ? (request ? '依頼時の見本' : 'この切り抜きと箇所のメモを依頼に添えます。') : '';
+    $('cropHint').textContent = sample ? (request ? tr('依頼時の見本') : tr('この切り抜きと箇所のメモを依頼に添えます。')) : '';
     if (sample) {
       const m = sample.mark;
       const jpeg = request ? detail.jpeg : sample.jpeg;
@@ -383,7 +395,7 @@ async function init() {
         const src = 'data:image/jpeg;base64,' + jpeg;
         if ($('cropPreview').src !== src) $('cropPreview').src = src;
       }
-      $('cropName').textContent = sample.name + '　#' + m.n + ' ' + (m.label || (m.w ? '範囲' : '点の周辺'));
+      $('cropName').textContent = sample.name + '　#' + m.n + ' ' + (m.label || (m.w ? tr('範囲') : tr('点の周辺')));
       $('cropNote').textContent = m.note;
     }
   }
@@ -393,8 +405,8 @@ async function init() {
     const draft = viewer.curveHistory();
     const painting = view === 'work' && mode === 'target';
     const painted = painting || (['snapshot','proposal'].includes(view) && detail?.request.painted);
-    $('undo').title = painting ? 'AI 範囲を戻す (Ctrl+Z)' : draft ? 'カーブの調整を戻す (Ctrl+Z)' : '元に戻す (Ctrl+Z)';
-    $('redo').title = painting ? 'AI 範囲をやり直す (Ctrl+Y)' : draft ? 'カーブの調整をやり直す (Ctrl+Y)' : 'やり直す (Ctrl+Y)';
+    $('undo').title = painting ? tr('AI 範囲を戻す (Ctrl+Z)') : draft ? tr('カーブの調整を戻す (Ctrl+Z)') : tr('元に戻す (Ctrl+Z)');
+    $('redo').title = painting ? tr('AI 範囲をやり直す (Ctrl+Y)') : draft ? tr('カーブの調整をやり直す (Ctrl+Y)') : tr('やり直す (Ctrl+Y)');
     $('curveHint').hidden = !draft;
     $('selectionInfo').hidden = !!draft || painted;
     $('targetInfo').hidden = !painted;
@@ -406,7 +418,7 @@ async function init() {
     $('modelMenu').disabled = busy || !!draft;
     $('sendViews').hidden = !initial.studioV2 || !painting || !pinned.length;
     if (painting) $('intent').textContent = attachment || pinned.some(v=>v.opacity && selectedViews.has(v))
-      ? '見本の形に近づける' : '塗った範囲';
+      ? tr('見本の形に近づける') : tr('塗った範囲');
     $('eraseTarget').setAttribute('aria-pressed',erase);
     $('clearTarget').disabled = !editing || !activeRegion.ids.size;
     $('addRegion').disabled=!editing || !visibleTarget.size || regions.length>=initial.regionLimit;
@@ -435,24 +447,24 @@ async function init() {
     $('deleteMask').disabled=!editing || !!draft || !(list?.length>1);
     $('requestShortcut').disabled=!!draft;
     $('aiBadge').hidden=!offers.length && !copiedTarget;
-    $('aiBadge').textContent=offers.length ? String(offers.length) : '依頼';
+    $('aiBadge').textContent=offers.length ? String(offers.length) : tr('依頼');
     $('maskBar').hidden = painting || view !== 'work' || (mode !== 'mask' && !state.maskIds.length && !(list?.length>1));
     maskSelect.hidden=$('addMask').hidden=!list;
     maskSelect.disabled=$('addMask').disabled=!editing || !!draft;
     if (list && list!==lastMaskList) {
       lastMaskList=list;
       const actions=document.createElement('optgroup');
-      actions.label='選択中のマスク';
-      actions.append(new Option('名前を変更…','rename'));
-      if (list.length>1) actions.append(new Option('削除…','delete'));
-      maskSelect.replaceChildren(...list.map(({name},i)=>new Option(name,String(i))),actions);
+      actions.label=tr('選択中のマスク');
+      actions.append(new Option(tr('名前を変更…'),'rename'));
+      if (list.length>1) actions.append(new Option(tr('削除…'),'delete'));
+      maskSelect.replaceChildren(...list.map(({name},i)=>new Option(maskLabel(name),String(i))),actions);
       maskSelect.value=String(state.activeMask);
-      maskSelect.title=activeName()+' ・ 切り替え／名前を変更／削除';
+      maskSelect.title=maskLabel(activeName())+tr(' ・ 切り替え／名前を変更／削除');
       $('maskRows').replaceChildren(...list.map(({name,count},i)=>{
         const row=document.createElement('button'), label=document.createElement('span'), total=document.createElement('small');
         row.setAttribute('aria-pressed',i===state.activeMask);
-        label.textContent=name;
-        total.textContent=count.toLocaleString('ja-JP')+' 点';
+        label.textContent=maskLabel(name);
+        total.textContent=count.toLocaleString(language)+tr(' 点');
         row.append(label,total);
         row.onclick=()=>selectMask(i);
         return row;
@@ -460,8 +472,8 @@ async function init() {
     }
     for (const row of $('maskRows').children) row.disabled=!editing || !!draft;
     $('hiddenLayer').hidden=!hideMask;
-    $('hiddenLayer').textContent=hideMask?'非表示　'+(hideMask.name ?? 'マスク'):'';
-    $('maskCount').textContent = (list?'':'マスク ') + state.maskIds.length + ' 点';
+    $('hiddenLayer').textContent=hideMask?tr('非表示　')+(maskLabel(hideMask.name) ?? tr('マスク')):'';
+    $('maskCount').textContent = (list?'':tr('マスク ')) + state.maskIds.length + tr(' 点');
     $('unmask').hidden = mode !== 'mask';
     $('clearMask').disabled = !editing || !!draft || !state.maskIds.length;
     const toggle=$('hideMask'), bar=$(painting?'targetBar':'maskBar');
@@ -470,15 +482,15 @@ async function init() {
     toggle.disabled=!editing || !!draft;
     toggle.setAttribute('aria-pressed',!!hideMask);
     const other=hideMask && hideMask.key!==maskKey();
-    toggle.title=other ? hideMask.name+' を再表示（保護は選択中のマスクのみ）'
-      : hideMask?'マスク部分を再表示（保護は維持）':'マスク部分を隠す';
+    toggle.title=other ? maskLabel(hideMask.name)+tr(' を再表示（保護は選択中のマスクのみ）')
+      : hideMask?tr('マスク部分を再表示（保護は維持）'):tr('マスク部分を隠す');
     toggle.setAttribute('aria-label',toggle.title);
     $('hiddenMaskName').hidden=!other;
-    $('hiddenMaskName').textContent=other ? hideMask.name+' を' : '';
-    $('hideMaskLabel').textContent=(painting && !other ? 'マスクを' : '')+(hideMask?'再表示':'隠す');
+    $('hiddenMaskName').textContent=other ? maskLabel(hideMask.name)+tr(' を') : '';
+    $('hideMaskLabel').textContent=(painting && !other ? tr('マスクを') : '')+(hideMask?tr('再表示'):tr('隠す'));
     $('clear').disabled = $('protect').disabled = !editing || !!draft || !state.selection;
     $('request').disabled = !editing || !!draft || (painting ? regions.some((r,i)=>r.stale || !visibleRegions[i]?.size) : !whole && !state.selection);
-    $('request').textContent=painting && regions.length>1 ? regions.length+' か所を AI に渡す' : 'AI に渡す';
+    $('request').textContent=painting && regions.length>1 ? regions.length+tr(' か所を AI に渡す') : tr('AI に渡す');
     $('copyRequest').disabled=busy || checkingCopy;
     $('unlock').hidden = !protectedForAI.size;
     $('unlock').disabled = !editing;
@@ -489,13 +501,13 @@ async function init() {
     $('empty').hidden = Boolean(item);
     $('review').hidden = !item;
     $('count').textContent = offers.length;
-    $('compare').textContent = view === 'proposal' ? '依頼時を見る' : '案を見る';
+    $('compare').textContent = view === 'proposal' ? tr('依頼時を見る') : tr('案を見る');
     $('proposals').disabled = $('reject').disabled = $('compare').disabled = busy || !!draft;
     $('blendControl').hidden = !initial.studioV2 || view !== 'proposal';
     $('blend').disabled = busy;
     $('blendValue').value = $('blend').value+'%';
     $('accept').disabled = busy || stale || view !== 'proposal' || !$('blend').valueAsNumber;
-    $('accept').title = stale ? '現在の版で再依頼してください' : '案を表示してから採用できます';
+    $('accept').title = stale ? tr('現在の版で再依頼してください') : tr('案を表示してから採用できます');
     $('conflict').hidden = !stale;
     $('summary').textContent = item?.summary ?? '';
   }
@@ -519,8 +531,8 @@ async function init() {
     regionUI(painting,request);
     if (painting || request?.painted) targetInfo(request, request?.vertexIds.length ?? visibleTarget.size);
     else {
-      $('selectionTitle').textContent = '選択範囲';
-      $('intent').textContent = '大まかな形';
+      $('selectionTitle').textContent = tr('選択範囲');
+      $('intent').textContent = tr('大まかな形');
     }
     const selection = request ? request.selection : painting ? null : state.selection;
     const displayedRadius = request?.selection?.radiusMm ?? draftRadius;
@@ -530,45 +542,45 @@ async function init() {
     const smoothLabel=smoothName+' ・ '+smoothPower.value+'%';
     $('smoothPercent').textContent=smoothPower.value+'%';
     $('smoothSettings').classList.toggle('changed',choice.value!=='normal'||smoothPower.value!==smoothPower.defaultValue);
-    $('smoothSettings').title='ならすの設定　'+smoothLabel;
-    $('smooth').title='ならす (4)　'+smoothLabel;
+    $('smoothSettings').title=tr('ならすの設定　')+smoothLabel;
+    $('smooth').title=tr('ならす (4)　')+smoothLabel;
     $('strength').value=mode==='smooth'?smoothPower.value:sculptPower;
     $('power').textContent = $('strength').value + '%';
     $('radius').value = displayedRadius;
     const note = request?.note ?? (mode === 'target' ? activeRegion.note : draftNote);
     if ($('note').value !== note) $('note').value = note;
-    $('note').placeholder = compare ? 'メモなし' : painting && attachment
-      ? '例　見本の輪郭に近づけて、境目はなめらかに' : '例　丸みを残し、縁だけなだらかに';
+    $('note').placeholder = compare ? tr('メモなし') : painting && attachment
+      ? tr('例　見本の輪郭に近づけて、境目はなめらかに') : tr('例　丸みを残し、縁だけなだらかに');
     const area = painting ? null : weights();
     const locked = new Set([...graph.boundary, ...state.maskIds, ...protectedForAI]);
-    $('revision').textContent = '作業版 ' + state.revision;
+    $('revision').textContent = tr('作業版 ') + state.revision;
     $('size').textContent = Number(displayedRadius.toPrecision(4)) + ' mm';
     $('vertex').textContent = selection?.vertexId ?? '—';
     ['x','y','z'].forEach((axis,i) => {
       $(axis).textContent = selection ? selection.positionMm[i].toFixed(4) + ' mm' : '—';
     });
-    $('hint').textContent = compare ? (request.whole ? '曲面全体' : '依頼時の選択範囲') + ' ・ ' + request.vertexIds.length + ' 頂点'
-      : !editing ? '作業中の選択点を表示しています。'
-      : area ? '選択 ' + area.size + ' 頂点　・　半径 '+displayedRadius+' mm' : 'モデルに触れると範囲を選べます。';
+    $('hint').textContent = compare ? (request.whole ? tr('曲面全体') : tr('依頼時の選択範囲')) + ' ・ ' + request.vertexIds.length + tr(' 頂点')
+      : !editing ? tr('作業中の選択点を表示しています。')
+      : area ? tr('選択 ') + area.size + tr(' 頂点　・　半径 ')+displayedRadius+' mm' : tr('モデルに触れると範囲を選べます。');
     const extra = (request?.protectedVertexIds.length ?? locked.size) - graph.boundary.size;
-    $('locked').textContent = graph.boundary.size ? '外周を固定' + (extra ? ' ＋ ' + extra + ' 点' : '') : '固定 '+extra+' 点';
-    $('guide').textContent = !state.flow ? '旧版 ・ 長押しとカーブは更新版で利用できます' : !editing ? '比較中 ・ 左ドラッグで回転'
-      : mode === 'mask' && erase ? 'なぞって保護を消す ・ Shift で塗る'
-      : painting && erase ? '青い範囲を消す ・ Shift で塗る'
-      : mode==='smooth' ? 'ならす ・ '+smoothLabel : guide[mode];
+    $('locked').textContent = graph.boundary.size ? tr('外周を固定') + (extra ? ' ＋ ' + extra + tr(' 点') : '') : tr('固定 ')+extra+tr(' 点');
+    $('guide').textContent = !state.flow ? tr('旧版 ・ 長押しとカーブは更新版で利用できます') : !editing ? tr('比較中 ・ 左ドラッグで回転')
+      : mode === 'mask' && erase ? tr('なぞって保護を消す ・ Shift で塗る')
+      : painting && erase ? tr('青い範囲を消す ・ Shift で塗る')
+      : mode==='smooth' ? tr('ならす ・ ')+smoothLabel : guide[mode];
     if (mobile || matchMedia('(pointer:coarse)').matches) {
-      $('guide').textContent=(!editing ? '1 本指で回転' : '背景で回転')+'　2 本指で移動・拡縮 → 1 本残して回転';
+      $('guide').textContent=(!editing ? tr('1 本指で回転') : tr('背景で回転'))+tr('　2 本指で移動・拡縮 → 1 本残して回転');
     }
-    const labels = { work: '作業中', base: '原型', snapshot: '依頼時', proposal: 'AI 案' };
-    $('viewLabel').textContent = labels[view] + (compare ? '（版 ' + detail.revision + '）' : '');
+    const labels = { work: tr('作業中'), base: tr('原型'), snapshot: tr('依頼時'), proposal: tr('AI 案') };
+    $('viewLabel').textContent = labels[view] + (compare ? tr('（版 ') + detail.revision + tr('）') : '');
     $('toolName').textContent=editing ? $(mode).textContent.trim() : labels[view];
-    $('toolHelp').textContent=!editing ? '作業中に戻ると編集できます。'
-      : mode==='smooth' ? smoothName+' ・ 設定ボタンでならし方と強さを変更できます。'
-      : mode==='inflate'||mode==='deflate' ? guide[mode]+'（'+smoothLabel+'）'
-      : mode==='curve' ? '面をなぞってから、白い点を動かすか、仕上がりの線を描きます。'
-      : mode==='mask' ? '固定したい部分を塗ります。水色の面と金色のワイヤーが目印です。'
-      : mode==='target' ? '変えたい部分を青く塗り、AI パネルで見本と指示を添えます。'
-      : guide[mode].split(' ・ ')[0]+'。';
+    $('toolHelp').textContent=!editing ? tr('作業中に戻ると編集できます。')
+      : mode==='smooth' ? smoothName+tr(' ・ 設定ボタンでならし方と強さを変更できます。')
+      : mode==='inflate'||mode==='deflate' ? guide[mode]+tr('（')+smoothLabel+tr('）')
+      : mode==='curve' ? tr('面をなぞってから、白い点を動かすか、仕上がりの線を描きます。')
+      : mode==='mask' ? tr('固定したい部分を塗ります。水色の面と金色のワイヤーが目印です。')
+      : mode==='target' ? tr('変えたい部分を青く塗り、AI パネルで見本と指示を添えます。')
+      : guide[mode].split(/ [・·] /)[0]+(language==='en'?'.':'。');
     $('toolSize').textContent=editing ? $('size').textContent+($('strength').disabled?'':'　'+$('strength').value+'%') : '';
     let points = { work: state.positionsMm, base: base.positionsMm,
       snapshot: detail?.positionsMm, proposal: detail?.proposedPositionsMm }[view];
@@ -594,7 +606,7 @@ async function init() {
     if (painting && otherRegions.size && !$('regionStatus').classList.contains('warn')) {
       let overlap=0;
       for (const id of visibleTarget) if (otherRegions.has(id)) overlap++;
-      if (overlap) $('regionStatus').textContent='ほかの場所と '+overlap+' 点が重なります。重なった点もまとめて依頼します。';
+      if (overlap) $('regionStatus').textContent=tr('ほかの場所と ')+overlap+tr(' 点が重なります。重なった点もまとめて依頼します。');
     }
     viewer.show({
       onRegion:i=>{
@@ -638,14 +650,14 @@ async function init() {
   }
 
   function connection(ok) {
-    $('status').textContent = ok ? (mobile?'PC 接続中':'ローカル接続') : '再接続中';
+    $('status').textContent = ok ? (mobile?tr('PC 接続中'):tr('ローカル接続')) : tr('再接続中');
     $('status').classList.toggle('online', ok);
     if (mobile) {
       $('status').title=$('status').textContent;
       if (!ok) {
         $('failure').hidden=false;
         $('failure').dataset.disconnect='true';
-        $('failure').textContent='PC と接続できません。Wi-Fi を確認し、共有終了後は新しい QR を読み取ってください。';
+        $('failure').textContent=tr('PC と接続できません。Wi-Fi を確認し、共有終了後は新しい QR を読み取ってください。');
       } else if ($('failure').dataset.disconnect) {
         delete $('failure').dataset.disconnect;
         $('failure').hidden=true;
@@ -666,9 +678,9 @@ async function init() {
       if (view === 'proposal' || view === 'snapshot') { view = 'work'; render(); }
     }
     $('proposals').replaceChildren(...offers.map((item,i) =>
-      new Option('案 ' + (i+1) + '　版 ' + item.revision + '　/　' + item.requestId.slice(0, 12), item.proposalId)));
+      new Option(tr('案 ') + (i+1) + tr('　版 ') + item.revision + '　/　' + item.requestId.slice(0, 12), item.proposalId)));
     $('proposals').value = chosen ?? '';
-    $('arrival').textContent = arrived ? '新着あり' : '';
+    $('arrival').textContent = arrived ? tr('新着あり') : '';
     $('dot').hidden = !offers.length;
     buttons();
   }
@@ -709,7 +721,7 @@ async function init() {
       }
       const r=data.currentRequest;
       if (!busy && data.revision===state.revision && r && r.requestId!==copiedTarget)
-        notice(r.requestId,r.revision,'（'+r.count+' 頂点）');
+        notice(r.requestId,r.revision,tr('（')+r.count+tr(' 頂点）'));
       if (!busy) updateOffers(data.proposals);
       connection(true);
     } catch { connection(false); }
@@ -762,23 +774,24 @@ async function init() {
     if (busy || viewer.isDragging()) return;
     const {maskList,revision}=state;
     const current=activeName(), deleting=action==='delete', creating=action==='create';
-    $('maskHeading').textContent=creating?'新しいマスク':deleting?'マスクを削除':'名前を変更';
-    $('maskInfo').textContent=deleting ? '「'+current+'」を削除します。形状は変わりません。'
-      : creating ? '空のマスクに切り替えます。保護が効くのは選択中のマスクだけです。'
-      : 'マスク名を入力してください。';
-    $('maskConfirm').textContent=creating?'作成':deleting?'削除':'変更';
+    $('maskHeading').textContent=creating?tr('新しいマスク'):deleting?tr('マスクを削除'):tr('名前を変更');
+    $('maskInfo').textContent=deleting ? tr('「')+maskLabel(current)+tr('」を削除します。形状は変わりません。')
+      : creating ? tr('空のマスクに切り替えます。保護が効くのは選択中のマスクだけです。')
+      : tr('マスク名を入力してください。');
+    $('maskConfirm').textContent=creating?tr('作成'):deleting?tr('削除'):tr('変更');
     let n=maskList.length+1;
-    while (maskList.some(m=>m.name==='マスク '+n)) n++;
-    maskName.value=creating?'マスク '+n:current;
+    while (maskList.some(m=>maskLabel(m.name)===tr('マスク ')+n)) n++;
+    maskName.value=creating?tr('マスク ')+n:maskLabel(current);
     maskName.hidden=maskName.disabled=deleting;
     maskName.setCustomValidity('');
     maskName.oninput=()=>maskName.setCustomValidity('');
     $('maskForm').onsubmit=e=>{
       e.preventDefault();
-      const name=maskName.value.trim();
+      const typed=maskName.value.trim();
+      const name=!creating && typed===maskLabel(current) ? current : typed;
       if (!deleting) {
-        if (!name) maskName.setCustomValidity('名前を入力してください。');
-        else if ((creating || current!==name) && maskList.some(m=>m.name===name))
+        if (!name) maskName.setCustomValidity(tr('名前を入力してください。'));
+        else if ((creating || current!==name) && maskList.some(m=>maskLabel(m.name)===name || m.name===name))
           maskName.setCustomValidity(messages.duplicate_mask);
         if (!maskName.reportValidity()) return;
       }
@@ -814,7 +827,7 @@ async function init() {
   $('blend').oninput = render;
   for (const [id, output, step] of [['radius','size',Number($('radius').step)||1],['strength','power',5],['smoothPower','smoothPercent',5]]) {
     const input = $(id);
-    const hint = 'ホイールで調整' + (id!=='radius' ? ' ・ Shift で 1% ずつ' : ' ・ '+step+' mm ずつ');
+    const hint = tr('ホイールで調整') + (id!=='radius' ? tr(' ・ Shift で 1% ずつ') : ' ・ '+step+tr(' mm ずつ'));
     for (const part of [input.labels[0], input, $(output)]) {
       part.title = hint;
       part.addEventListener('wheel', e => {
@@ -899,7 +912,7 @@ async function init() {
   $('briefPanel').ontoggle=async () => {
     const id=copiedTarget, body=$('briefBody');
     if (!id || !$('briefPanel').open || body.children.length) return;
-    body.textContent='確認中…';
+    body.textContent=tr('確認中…');
     try {
       const b=await api((initial.requestBrief?'briefs/':'requests/')+id);
       if (id!==copiedTarget || b.requestId!==id) return;
@@ -909,21 +922,21 @@ async function init() {
         heading.textContent=label;
         body.append(heading,document.createTextNode(text));
       };
-      if (!b.regions || b.note) row('版 '+b.revision+' の指示',b.note || 'メモなし');
+      if (!b.regions || b.note) row(tr('版 ')+b.revision+tr(' の指示'),b.note || tr('メモなし'));
       for (const r of b.regions ?? []) {
-        row('場所 '+r.n+' ・ '+r.editable+' 点',r.note || 'メモなし');
+        row(tr('場所 ')+r.n+' ・ '+r.editable+tr(' 点'),r.note || tr('メモなし'));
         if (!r.screenshot) continue;
         const button=document.createElement('button'), img=document.createElement('img');
-        button.textContent='スクショを確認';
-        img.alt='場所 '+r.n+' の依頼時の3D表示';
+        button.textContent=tr('スクショを確認');
+        img.alt=tr('場所 ')+r.n+tr(' の依頼時の3D表示');
         img.hidden=true;
         button.onclick=async()=>{
           button.disabled=true;
           try {
             if (!img.src) img.src='data:image/jpeg;base64,'+(await api('screenshots/'+id+'/'+r.n)).jpeg;
             img.hidden=!img.hidden;
-            button.textContent=img.hidden?'スクショを確認':'スクショを閉じる';
-          } catch { button.textContent='画像を再取得'; }
+            button.textContent=img.hidden?tr('スクショを確認'):tr('スクショを閉じる');
+          } catch { button.textContent=tr('画像を再取得'); }
           finally { button.disabled=false; }
         };
         body.append(button,img);
@@ -931,22 +944,22 @@ async function init() {
       const scope=b.target?.type ?? (b.painted?'painted':b.whole?'whole':'brush');
       const locked=new Set(b.protectedVertexIds);
       const editable=b.target?.editable ?? b.vertexIds.filter(i=>!locked.has(i)).length;
-      row({painted:'青く塗った範囲',whole:'モデル全体',brush:'選択点の周辺'}[scope],
-        '変更可 '+editable+' 点 ・ 全体の保護 '+(b.target?.protectedTotal ?? locked.size)+' 点');
+      row({painted:tr('青く塗った範囲'),whole:tr('モデル全体'),brush:tr('選択点の周辺')}[scope],
+        tr('変更可 ')+editable+tr(' 点 ・ 全体の保護 ')+(b.target?.protectedTotal ?? locked.size)+tr(' 点'));
       if (b.manual) {
         const {since,inTarget,changed,peakInTarget:peak}=b.manual;
-        const start={load:'読込',resume:'再開',restore:'復元',accept:'AI 案の採用'}[since];
-        row(start+'後の手動編集', '移動した '+changed+' 点のうち対象内 '+inTarget+' 点'+
-          (peak?'\n対象内の最大移動 '+peak.distanceMm+' mm\nXYZ の変位 ('+peak.deltaMm.join(', ')+') mm':''));
-      } else row('旧サーバー','手動編集と採用済みの変更は区別できません。');
+        const start={load:tr('読込'),resume:tr('再開'),restore:tr('復元'),accept:tr('AI 案の採用')}[since];
+        row(start+tr('後の手動編集'), tr('移動した ')+changed+tr(' 点のうち対象内 ')+inTarget+tr(' 点')+
+          (peak?tr('\n対象内の最大移動 ')+peak.distanceMm+tr(' mm\nXYZ の変位 (')+peak.deltaMm.join(', ')+') mm':''));
+      } else row(tr('旧サーバー'),tr('手動編集と採用済みの変更は区別できません。'));
       function annotation(label,ref) {
         const mark=ref?.mark ?? ref;
-        row(label,mark ? ['#'+mark.n,mark.label,mark.note].filter(Boolean).join('  ') : '視点のみ');
+        row(label,mark ? ['#'+mark.n,mark.label,mark.note].filter(Boolean).join('  ') : tr('視点のみ'));
       }
-      if (b.reference) annotation('見本',b.reference);
-      b.views?.forEach((v,i)=>annotation('固定視点 '+(i+1),b.target?v:v.reference));
+      if (b.reference) annotation(tr('見本'),b.reference);
+      b.views?.forEach((v,i)=>annotation(tr('固定視点 ')+(i+1),b.target?v:v.reference));
     } catch {
-      if (id===copiedTarget) body.textContent='依頼を確認できません。閉じてもう一度開いてください。';
+      if (id===copiedTarget) body.textContent=tr('依頼を確認できません。閉じてもう一度開いてください。');
     }
   };
   const canLink=initial.aiLink && !mobile;
@@ -955,15 +968,15 @@ async function init() {
     $('aiQuick').hidden=!visible;
     $('aiPromptText').hidden=true;
     $('aiPromptText').value='';
-    $('aiPromptHint').textContent=visible?'固定したメモ、範囲の要約、依頼URL、補助ファイルの場所を含みます。':'';
+    $('aiPromptHint').textContent=visible?tr('固定したメモ、範囲の要約、依頼URL、補助ファイルの場所を含みます。'):'';
     $('aiUrlHint').hidden=!!visible;
     $('aiUrlText').hidden=true;
-    $('copyAiUrl').textContent=visible?'接続URLだけをコピー':'AI 接続URLをコピー';
+    $('copyAiUrl').textContent=visible?tr('接続URLだけをコピー'):tr('AI 接続URLをコピー');
   }
   if (canLink) {
     $('aiConnection').hidden=false;
-    $('copyRequest').textContent='この依頼だけをコピー（CLI）';
-    $('empty').textContent='案が届くとここで比較できます。採用するまで形は変わりません。';
+    $('copyRequest').textContent=tr('この依頼だけをコピー（CLI）');
+    $('empty').textContent=tr('案が届くとここで比較できます。採用するまで形は変わりません。');
     $('copyAiPrompt').onclick=async ()=>{
       const id=copiedTarget, button=$('copyAiPrompt'), field=$('aiPromptText'), hint=$('aiPromptHint');
       if (!id || busy || $('aiQuick').hidden) return;
@@ -975,16 +988,16 @@ async function init() {
         if (!current() || requestId!==id) return;
         try {
           await navigator.clipboard.writeText(prompt);
-          if (current()) hint.textContent='依頼文をコピーしました。同じ PC の AI チャットに貼り付けてください。';
+          if (current()) hint.textContent=tr('依頼文をコピーしました。同じ PC の AI チャットに貼り付けてください。');
         } catch {
           if (!current()) return;
-          hint.textContent='下の依頼文をコピーして AI に貼り付けてください。';
+          hint.textContent=tr('下の依頼文をコピーして AI に貼り付けてください。');
           field.value=prompt;
           field.hidden=false;
           field.select();
         }
       } catch {
-        if (current()) hint.textContent='未回答の依頼を確認できません。接続や届いた案を確認してください。';
+        if (current()) hint.textContent=tr('未回答の依頼を確認できません。接続や届いた案を確認してください。');
         await poll();
       } finally {
         button.disabled=false;
@@ -1012,13 +1025,13 @@ async function init() {
         const {url}=await api('ai-link');
         try {
           await navigator.clipboard.writeText(url);
-          if (fromHeader) showMessage('AI接続URLをコピーしました。同じPCのAIチャットに貼り付けてください。');
-          else hint.textContent='URL をコピーしました。同じ PC の AI に貼り付け、案が必要なら「比較案を返して」と添えてください。';
+          if (fromHeader) showMessage(tr('AI接続URLをコピーしました。同じPCのAIチャットに貼り付けてください。'));
+          else hint.textContent=tr('URL をコピーしました。同じ PC の AI に貼り付け、案が必要なら「比較案を返して」と添えてください。');
         } catch {
           if (fromHeader) openRequest();
           hint.hidden=false;
           $('aiPromptText').hidden=true;
-          hint.textContent='下のURLをコピーして、同じ PC の AI に貼り付けてください。';
+          hint.textContent=tr('下のURLをコピーして、同じ PC の AI に貼り付けてください。');
           field.value=url;
           field.hidden=false;
           field.focus();
@@ -1026,7 +1039,7 @@ async function init() {
           field.scrollIntoView({block:'center'});
         }
       } catch {
-        const error='URLを取得できません。サーバーの接続を確認してください。';
+        const error=tr('URLを取得できません。サーバーの接続を確認してください。');
         if (fromHeader) showMessage(error);
         else hint.textContent=error;
       } finally {
@@ -1034,7 +1047,7 @@ async function init() {
       }
     };
   } else if (mobile) {
-    $('empty').textContent='PC 側のチャットから AI に依頼してください。届いた案はここで比較できます。';
+    $('empty').textContent=tr('PC 側のチャットから AI に依頼してください。届いた案はここで比較できます。');
   }
   function resetCopy() {
     copiedTarget=null;
@@ -1042,7 +1055,7 @@ async function init() {
     clearBrief();
     $('copyRequest').hidden=$('requestText').hidden=true;
     $('requestText').value='';
-    $('notice').textContent='作業内容が変わりました。現在の形で依頼を作り直してください。';
+    $('notice').textContent=tr('作業内容が変わりました。現在の形で依頼を作り直してください。');
   }
   function notice(id, revision, description = '') {
     $('changedNote').hidden=true;
@@ -1052,13 +1065,13 @@ async function init() {
     clearBrief();
     if (!mobile && !busy && inspector.dataset.page!=='ai') {
       $('aiBadge').hidden=false;
-      $('aiBadge').textContent=offers.length ? String(offers.length) : '依頼';
+      $('aiBadge').textContent=offers.length ? String(offers.length) : tr('依頼');
     }
     $('requestText').value='';
     $('requestText').hidden=true;
     $('copyRequest').hidden=mobile;
-    $('notice').textContent='依頼 '+id.slice(0,12)+' ・ 版 '+revision+' '+description+'を用意しました。'+
-      (mobile?'PC のチャットで AI に知らせてください。':canLink?'':'接続先と依頼 ID をチャットに渡せます。');
+    $('notice').textContent=tr('依頼 ')+id.slice(0,12)+tr(' ・ 版 ')+revision+' '+description+tr('を用意しました。')+
+      (mobile?tr('PC のチャットで AI に知らせてください。'):canLink?'':tr('接続先と依頼 ID をチャットに渡せます。'));
   }
   $('copyRequest').onclick=async ()=>{
     const id=copiedTarget;
@@ -1073,23 +1086,23 @@ async function init() {
         return;
       }
     } catch {
-      if (id===copiedTarget) $('notice').textContent='最新の依頼を確認できません。接続を確認してもう一度コピーしてください。';
+      if (id===copiedTarget) $('notice').textContent=tr('最新の依頼を確認できません。接続を確認してもう一度コピーしてください。');
       return;
     } finally {
       checkingCopy=false;
       $('copyRequest').disabled=busy;
     }
     const ref=['mesh-studio','v1',location.port||80,modelKey||'sample',id].join(':');
-    const prompt='PetitMesh で次の依頼に比較用の案を返してください。採用は私が決めます。\n'+
-      ref+'\nまず node ai/cli.mjs get_brief で上のIDを確認。頂点配列はローカルで処理し、チャットには要点だけ返してください。手順は docs/AI.md。';
+    const prompt=tr('PetitMesh で次の依頼に比較用の案を返してください。採用は私が決めます。\n')+
+      ref+tr('\nまず node ai/cli.mjs get_brief で上のIDを確認。頂点配列はローカルで処理し、チャットには要点だけ返してください。手順は docs/AI.md。');
     try {
       await navigator.clipboard.writeText(prompt);
       if (id!==copiedTarget) return;
       $('requestText').hidden=true;
-      $('notice').textContent='依頼 '+id.slice(0,12)+' をコピーしました。AI のチャットに貼り付けてください。';
+      $('notice').textContent=tr('依頼 ')+id.slice(0,12)+tr(' をコピーしました。AI のチャットに貼り付けてください。');
     } catch {
       if (id!==copiedTarget) return;
-      $('notice').textContent='下の文章をコピーして、AI のチャットに貼り付けてください。';
+      $('notice').textContent=tr('下の文章をコピーして、AI のチャットに貼り付けてください。');
       const field=$('requestText');
       field.value=prompt;
       field.hidden=false;
@@ -1106,24 +1119,24 @@ async function init() {
     const scope=separate ? {regions:regions.map((r,i)=>({
       vertexIds:[...visibleRegions[i]],note:r.note.trim(),...(r.shot && {screenshot:r.shot})
     }))} : painting ? {paintedVertexIds:[...visibleTarget]} : {vertexId:selected(),radiusMm:radius(),whole};
-    if (painting && !state.paintRequests && !adapter) throw new Error('AI 範囲に対応したサーバーで開いてください。');
+    if (painting && !state.paintRequests && !adapter) throw new Error(tr('AI 範囲に対応したサーバーで開いてください。'));
     const input = {
       ...scope,
       ...(sample && {reference:sample}), intent:match ? 'match_reference' : 'rough_shape',
-      note: (separate ? $('commonNote') : $('note')).value.trim() || (match ? '青く塗った範囲を見本の形に近づけてください。' : ''),
+      note: (separate ? $('commonNote') : $('note')).value.trim() || (match ? tr('青く塗った範囲を見本の形に近づけてください。') : ''),
       protectedVertexIds: [...protectedForAI], camera: viewer.cameraState()
     };
     if (extra.length) input.views = await Promise.all(extra.map(v=>requestView(v,viewer.overlay.viewName(v,pinned.indexOf(v)))));
     if (painting && adapter) {
       const link = await api('paint-status', null, adapter).catch(() => null);
       if (link?.source !== location.origin || link.baseId !== state.baseId) {
-        throw new Error('AI 範囲の接続がありません。作業画面を閉じずに、チャットで再接続を依頼してください。');
+        throw new Error(tr('AI 範囲の接続がありません。作業画面を閉じずに、チャットで再接続を依頼してください。'));
       }
     }
     const request = await write('requests', input, painting ? adapter : '');
     lastPoll++;
-    notice(request.requestId, request.revision, painting ? '(' + (separate ? regions.length+' か所・' : '') + request.vertexIds.length + ' 頂点' + (match ? '・見本付き' : '') +
-      (extra.length ? '・'+extra.length+' 視点' : '') + ') ' : '');
+    notice(request.requestId, request.revision, painting ? '(' + (separate ? regions.length+tr(' か所・') : '') + request.vertexIds.length + tr(' 頂点') + (match ? tr('・見本付き') : '') +
+      (extra.length ? '・'+extra.length+tr(' 視点') : '') + ') ' : '');
   });
   $('proposals').onchange = () => {
     chosen = $('proposals').value;
@@ -1143,7 +1156,7 @@ async function init() {
       view = 'work';
       updateOffers(offers.filter(p => p.proposalId !== chosen));
       if (action==='accept') resetCopy();
-      $('notice').textContent = action === 'accept' ? '案を採用しました（'+percent+'%）。元に戻す操作で取り消せます。' : '案を却下しました。作業中の形は変わりません。';
+      $('notice').textContent = action === 'accept' ? tr('案を採用しました（')+percent+tr('%）。元に戻す操作で取り消せます。') : tr('案を却下しました。作業中の形は変わりません。');
     });
   }
   const projects = $('projects'), projectList = $('projectList');
@@ -1151,14 +1164,14 @@ async function init() {
   function projectInfo() {
     const item = saves[projectList.selectedIndex];
     $('loadProject').disabled = saving || !item;
-    $('projectDetail').textContent = item ? (item.modelName ?? 'サンプル曲面')+' ・ 作業版 '+item.revision+' ・ 画像 '+item.images+' 枚 ・ '+item.views+' 視点' : '保存した作業はありません。';
+    $('projectDetail').textContent = item ? (item.modelName ?? tr('サンプル曲面'))+tr(' ・ 作業版 ')+item.revision+tr(' ・ 画像 ')+item.images+tr(' 枚 ・ ')+item.views+tr(' 視点') : tr('保存した作業はありません。');
   }
   async function projectAction(fn) {
     if (busy || saving || viewer.isDragging() || viewer.curveHistory()) return;
     busy = saving = true;
     buttons();
     $('projectStatus').classList.remove('warning');
-    $('projectStatus').textContent = '処理中…';
+    $('projectStatus').textContent = tr('処理中…');
     $('saveProject').disabled = projectList.disabled = $('projectClose').disabled = true;
     projectInfo();
     try {
@@ -1176,12 +1189,12 @@ async function init() {
   function setSaves(records) {
     saves = records;
     projectList.replaceChildren(...saves.map(p=>new Option(
-      p.title+'　'+new Date(p.savedAt).toLocaleString('ja-JP'),p.id)));
+      p.title+'　'+new Date(p.savedAt).toLocaleString(language),p.id)));
     projectList.selectedIndex = saves.length ? 0 : -1;
   }
   $('project').onclick = () => projectAction(async()=>{
     projects.showModal();
-    $('projectTitle').value = (base.model ? base.model.name.slice(0,58)+' ・ ' : '')+'作業版 '+state.revision;
+    $('projectTitle').value = (base.model ? base.model.name.slice(0,58)+' ・ ' : '')+tr('作業版 ')+state.revision;
     setSaves((await api('projects')).projects);
     $('projectStatus').textContent = '';
     $('projectTitle').select();
@@ -1190,7 +1203,7 @@ async function init() {
   projects.oncancel = e => { if (saving) e.preventDefault(); };
   projectList.onchange = projectInfo;
   $('saveProject').onclick = () => projectAction(async()=>{
-    const title = $('projectTitle').value.trim() || '作業版 '+state.revision;
+    const title = $('projectTitle').value.trim() || tr('作業版 ')+state.revision;
     const session = {camera:viewer.cameraState(),overlay:viewer.overlay.session(),
       images:await references.serialize(), target:[...activeRegion.ids],locks:[...protectedForAI],
       note:draftNote,targetNote:activeRegion.note,attachment,
@@ -1198,7 +1211,7 @@ async function init() {
         activeRegion:regions.indexOf(activeRegion),commonNote:$('commonNote').value})};
     const info = await write('projects',{title,session});
     setSaves([info,...saves]);
-    $('projectStatus').textContent = '「'+title+'」を保存しました。';
+    $('projectStatus').textContent = tr('「')+title+tr('」を保存しました。');
   });
   $('loadProject').onclick = () => projectAction(async()=>{
     const id = projectList.value;
@@ -1242,7 +1255,7 @@ async function init() {
     references.restore(images);
     restore();
     resetCopy();
-    $('notice').textContent = '「'+info.title+'」を復元しました。';
+    $('notice').textContent = tr('「')+info.title+tr('」を復元しました。');
     projects.close();
   }
   if (initial.modelIO && !mobile) {
@@ -1250,7 +1263,7 @@ async function init() {
     fetch('/api/v1/devices').then(async response=>{
       if (!response.ok) return;
       const {setupDevices}=await import('/devices.mjs');
-      setupDevices(await response.json(),modelKey,base.model?.name??'サンプル曲面');
+      setupDevices(await response.json(),modelKey,base.model?.name??tr('サンプル曲面'));
     }).catch(()=>{});
     setupModels(initial,()=>state,()=>busy || viewer.isDragging() || viewer.curveHistory());
     if (query.has('project')) {
@@ -1265,7 +1278,7 @@ async function init() {
 
 function setupModels(initial,getState,blocked) {
   const dialog=$('modelDialog'), message=$('modelMessage'), file=$('meshFile');
-  const model=initial.model, name=model?.name ?? 'サンプル曲面';
+  const model=initial.model, name=model?.name ?? tr('サンプル曲面');
   const inputs=['pickMesh','importMesh','exportMesh','switchMesh','closeModel','modelList',
     'readTab','writeTab','switchTab','exportType','exportUp','exportUnit','importLock','importUnit','importUp'];
   let chosen, working=false;
@@ -1285,8 +1298,8 @@ function setupModels(initial,getState,blocked) {
     const format=$('exportType').value;
     formatOptions('export',format);
     $('exportHint').textContent=(format==='obj' && model?.format==='obj')
-      ? '元の頂点順、面、UV、材質名を保持し、法線を再計算します。MTL・画像ファイルは元のものをお使いください。'
-      : '静止形状を三角形で出力します。元のパーツ構成、材質、UV は含みません。';
+      ? tr('元の頂点順、面、UV、材質名を保持し、法線を再計算します。MTL・画像ファイルは元のものをお使いください。')
+      : tr('静止形状を三角形で出力します。元のパーツ構成、材質、UV は含みません。');
   }
   $('exportType').value=model?.format ?? 'obj';
   $('exportType').onchange=exportType;
@@ -1315,15 +1328,15 @@ function setupModels(initial,getState,blocked) {
     if (i===2) run(async()=>{
       const {models}=await api('models');
       $('modelList').replaceChildren(...models.map(m=>new Option(
-        m.name+'　作業版 '+m.revision+(m.key===modelKey?'（現在）':''),m.key)));
+        (m.key?m.name:tr('サンプル曲面'))+tr('　作業版 ')+m.revision+(m.key===modelKey?tr('（現在）'):''),m.key)));
       $('modelList').value=modelKey;
     });
   }
   function open() {
     if (blocked() || working) return;
     const s=getState();
-    const dims=model ? '原型 '+model.bounds.dimensions.map(n=>Number(n.toPrecision(5))).join(' × ')+' mm　' : '';
-    $('modelDetails').textContent=dims+s.vertexCount.toLocaleString('ja-JP')+' 頂点 ・ 作業版 '+s.revision;
+    const dims=model ? tr('原型 ')+model.bounds.dimensions.map(n=>Number(n.toPrecision(5))).join(' × ')+' mm　' : '';
+    $('modelDetails').textContent=dims+s.vertexCount.toLocaleString(language)+tr(' 頂点 ・ 作業版 ')+s.revision;
     tab(0);
     if (!dialog.open) dialog.showModal();
   }
@@ -1351,16 +1364,16 @@ function setupModels(initial,getState,blocked) {
     if (!dialog.open && !files.some(f=>/\.(obj|stl|glb|fbx|gltf|vrm|ply|blend)$/i.test(f.name))) return;
     e.preventDefault(); e.stopImmediatePropagation();
     if ($('projects').open || $('refConfirm').open || working || blocked()) return;
-    if (files.length!==1) { open(); status('モデルは 1 つずつ選択してください。',true); return; }
+    if (files.length!==1) { open(); status(tr('モデルは 1 つずつ選択してください。'),true); return; }
     choose(files[0]);
   },true);
   $('importMesh').onclick=()=>run(async()=>{
     if (!chosen) return;
-    status('モデルを読み込んでいます…');
+    status(tr('モデルを読み込んでいます…'));
     const data=await new Promise((resolve,reject)=>{
       const reader=new FileReader();
       reader.onload=()=>resolve(reader.result.split(',')[1]);
-      reader.onerror=()=>reject(new Error('ファイルを開けませんでした。'));
+      reader.onerror=()=>reject(new Error(tr('ファイルを開けませんでした。')));
       reader.readAsDataURL(chosen);
     });
     const result=await api('models',{name:chosen.name,data,unit:$('importUnit').value,
@@ -1375,7 +1388,7 @@ function setupModels(initial,getState,blocked) {
   $('exportMesh').onclick=()=>run(async()=>{
     const {baseId,sceneId,revision}=getState();
     const format=$('exportType').value;
-    status('書き出しています…');
+    status(tr('書き出しています…'));
     const blob=await api('export',{baseId,sceneId,revision,format,
       unit:$('exportUnit').value,up:$('exportUp').value});
     const link=document.createElement('a');
@@ -1383,7 +1396,7 @@ function setupModels(initial,getState,blocked) {
     link.download=name.replace(/\.[^.]+$/,'').slice(0,120)+'-v'+revision+'.'+format;
     link.click();
     setTimeout(()=>URL.revokeObjectURL(link.href),60000);
-    status('「'+link.download+'」のダウンロードを開始しました。');
+    status(tr('「')+link.download+tr('」のダウンロードを開始しました。'));
   });
 }
 
@@ -1436,7 +1449,7 @@ function setupReferences(baseId, main, panel, narrow, attach, overlay) {
   const clamp = (n, lo = 0, hi = 1) => Math.max(lo, Math.min(n, hi));
 
   function storageError() {
-    $('refStorage').textContent = '保存できません。再読み込みで変更が失われます';
+    $('refStorage').textContent = tr('保存できません。再読み込みで変更が失われます');
     $('refStorage').classList.add('warning');
   }
   // 原画像と登録箇所を分け、メモを打つたびに画像を書き直さない。
@@ -1456,7 +1469,7 @@ function setupReferences(baseId, main, panel, narrow, attach, overlay) {
     } catch { storageError(); }
   }
   async function load() {
-    message.textContent = '読み込み中…';
+    message.textContent = tr('読み込み中…');
     try {
       const records = await new Promise((resolve, reject) => {
         const request = indexedDB.open('mesh-studio-refs-' + baseId, 1);
@@ -1483,8 +1496,8 @@ function setupReferences(baseId, main, panel, narrow, attach, overlay) {
   function expand(large) {
     main.classList.toggle('refLarge', large);
     $('refExpand').setAttribute('aria-pressed', large);
-    $('refExpand').title = large ? 'モデルと並べる' : '大きく表示';
-    $('refExpand').setAttribute('aria-label', large ? 'モデルと並べる' : '参照画像を大きく表示');
+    $('refExpand').title = large ? tr('モデルと並べる') : tr('大きく表示');
+    $('refExpand').setAttribute('aria-label', large ? tr('モデルと並べる') : tr('参照画像を大きく表示'));
   }
   function open() {
     if (pane.hidden) {
@@ -1538,7 +1551,7 @@ function setupReferences(baseId, main, panel, narrow, attach, overlay) {
     await open();
     let first, skipped = 0;
     for (const file of batch) {
-      message.textContent = '画像を追加中…';
+      message.textContent = tr('画像を追加中…');
       try {
         const img = await readImage(file);
         images.push(img);
@@ -1547,7 +1560,7 @@ function setupReferences(baseId, main, panel, narrow, attach, overlay) {
       } catch { skipped++; }
     }
     if (first) showImage(first);
-    message.textContent = skipped ? skipped + ' 枚を読み込めませんでした' : '';
+    message.textContent = skipped ? skipped + tr(' 枚を読み込めませんでした') : '';
   }
   $('refAdd').onclick = $('refChoose').onclick = () => files.click();
   files.onchange = () => { addFiles([...files.files]); files.value = ''; };
@@ -1590,7 +1603,7 @@ function setupReferences(baseId, main, panel, narrow, attach, overlay) {
     }
     $('refImage').removeAttribute('src');
     message.textContent = '';
-    $('refCount').textContent = images.length + ' 枚';
+    $('refCount').textContent = images.length + tr(' 枚');
     $('refContent').hidden = gallery.hidden = !image;
     $('refEmpty').hidden = Boolean(image);
     gallery.replaceChildren();
@@ -1620,12 +1633,12 @@ function setupReferences(baseId, main, panel, narrow, attach, overlay) {
     $('refMark').setAttribute('aria-pressed', !move);
     $('refMove').setAttribute('aria-pressed', move);
     viewport.classList.toggle('pan', move);
-    $('refTip').textContent = move ? '拡大してドラッグで移動' : 'クリックで点 ・ ドラッグで範囲';
+    $('refTip').textContent = move ? tr('拡大してドラッグで移動') : tr('クリックで点 ・ ドラッグで範囲');
   }
   function hideMarks(hide) {
     marks.hidden = hide;
     $('refEye').setAttribute('aria-pressed', hide);
-    $('refEye').title = hide ? '印を表示' : '印を隠す';
+    $('refEye').title = hide ? tr('印を表示') : tr('印を隠す');
     $('refEye').setAttribute('aria-label', $('refEye').title);
   }
   $('refMark').onclick = () => { setMode(false); hideMarks(false); };
@@ -1642,7 +1655,7 @@ function setupReferences(baseId, main, panel, narrow, attach, overlay) {
     }
   }
   function label(mark) {
-    return mark.n + '　' + (mark.label.trim() || (mark.w ? '範囲' : '点'));
+    return mark.n + '　' + (mark.label.trim() || (mark.w ? tr('範囲') : tr('点')));
   }
   function select(mark) {
     selected = mark;
@@ -1689,9 +1702,9 @@ function setupReferences(baseId, main, panel, narrow, attach, overlay) {
   $('refNote').oninput = () => { selected.note = $('refNote').value; save(current); };
   function confirmDelete(mark) {
     const dialog = $('refConfirm'), image = current;
-    $('refQuestion').textContent = mark ? 'この箇所を削除しますか？' : '画像を削除しますか？';
-    $('refExplain').textContent = mark ? label(mark) + ' とメモを削除します。'
-      : image.name + ' と登録した箇所・メモをこのブラウザから削除します。元のファイルは残ります。';
+    $('refQuestion').textContent = mark ? tr('この箇所を削除しますか？') : tr('画像を削除しますか？');
+    $('refExplain').textContent = mark ? label(mark) + tr(' とメモを削除します。')
+      : image.name + tr(' と登録した箇所・メモをこのブラウザから削除します。元のファイルは残ります。');
     dialog.returnValue = '';
     dialog.onclose = () => {
       if (dialog.returnValue !== 'remove') return;
@@ -1734,14 +1747,14 @@ function setupReferences(baseId, main, panel, narrow, attach, overlay) {
   $('useReference').onclick = () => {
     const img = $('refImage');
     if (!img.complete || !img.naturalWidth) {
-      message.textContent = '画像の読み込み後にもう一度選んでください。';
+      message.textContent = tr('画像の読み込み後にもう一度選んでください。');
       return;
     }
     const { w, h, name } = current, m = selected;
     const [x,y,width,height] = cropRect();
     const jpeg = encodeCrop(img,[x,y,width,height]);
     if (jpeg) attach({ name, mark:{...m}, sourceSize:[w,h], cropPx:[x,y,width,height], jpeg });
-    else message.textContent = '見本の範囲を狭めてください。';
+    else message.textContent = tr('見本の範囲を狭めてください。');
   };
 
   function fitScale() {
@@ -1880,7 +1893,7 @@ function setupReferences(baseId, main, panel, narrow, attach, overlay) {
     db = null;
     opened = Promise.resolve();
     images = records;
-    $('refStorage').textContent = '復元した画像です。変更は「保存・復元」で保存できます';
+    $('refStorage').textContent = tr('復元した画像です。変更は「保存・復元」で保存できます');
     showImage(images[0]);
   }
   return {open, close, serialize, prepare, restore};
@@ -1888,13 +1901,13 @@ function setupReferences(baseId, main, panel, narrow, attach, overlay) {
 
 init().catch(error => {
   console.error(error);
-  $('status').textContent = '接続・表示を確認';
+  $('status').textContent = tr('接続・表示を確認');
   $('failure').hidden = false;
-  $('failure').textContent = 'サーバーと WebGL 2 の状態を確認し、再読み込みしてください。';
+  $('failure').textContent = tr('サーバーと WebGL 2 の状態を確認し、再読み込みしてください。');
   if (modelKey) {
     const link=document.createElement('a');
     link.href='/';
-    link.textContent='トップへ戻る';
+    link.textContent=tr('トップへ戻る');
     $('failure').replaceChildren(error.message+'　',link);
   }
 });

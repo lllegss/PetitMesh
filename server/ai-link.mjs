@@ -25,7 +25,7 @@ function requireReady(state,id) {
 
 // Only the PC editor asks for this text, on an explicit copy action.
 // The normal URL, snapshots and device responses do not carry local paths.
-export function aiPrompt(studio,url,requestId) {
+export function aiPrompt(studio,url,requestId,english=false) {
   const state=status(studio);
   requireReady(state,requestId);
   const {note,target,manual,reference,views,regions}=state.brief;
@@ -37,7 +37,17 @@ export function aiPrompt(studio,url,requestId) {
     ...(regions && {regions}),
     ...(peak && {manualPeak:{id:peak.id,deltaMm:peak.deltaMm}}),
     ...(reference && {reference:true}),...(views && {views:views.length})};
-  const prompt=[
+  const prompt=(english ? [
+    'Submit one proposal to PetitMesh on this computer. I will decide whether to accept it.',
+    'Request URL '+url+'/request/'+requestId,
+    'Local Node.js helper '+JSON.stringify(helper)+(helper.startsWith('~/')?' (expand ~ to your home directory)':''),
+    'Use node -e with require(file)(requestURL, shortSummary, ({p,ids,triangles,request,manualDeltaMm})=>{…}). The helper fetches, validates and submits locally. Edit only p[i] for i in ids (XYZ in mm, Y up). Report the result without printing arrays.',
+    'Next time, GET the same URL ending at /request and use the new request ID.',
+    ...(reference || views ? ['Replace /request/ with /references/ or /views/ to inspect the reference or pinned views.'] : []),
+    ...(regions ? ['Apply request.regions instructions by {n,note,vertexIds}. Combine overlapping edits once.'] : []),
+    ...(regions?.some(r=>r.screenshot) ? ['For a snapshot, replace /request/ with /screenshots/ and append /{n}. The jpeg is Base64.'] : []),
+    'Design input '+JSON.stringify(data)
+  ] : [
     '同じPCのPetitMeshへ比較案を1件提出してください。採用は私が決めます。',
     '依頼URL '+url+'/request/'+requestId,
     '同梱のNode.js補助ファイル '+JSON.stringify(helper)+(helper.startsWith('~/')?'（~はホームに展開）':''),
@@ -47,14 +57,22 @@ export function aiPrompt(studio,url,requestId) {
     ...(regions ? ['request.regions の各 {n,note,vertexIds} ごとに指示を適用。重複点はまとめて1回だけ変更。'] : []),
     ...(regions?.some(r=>r.screenshot) ? ['画像は必要時のみ依頼URLの /request/ を /screenshots/ に置換し末尾に /番号 を追加。jpeg はBase64。'] : []),
     '造形資料 '+JSON.stringify(data)
-  ].join('\n');
+  ]).join('\n');
   return {requestId,prompt};
 }
 
-export function readAiLink(studio,path,origin) {
+export function readAiLink(studio,path,origin,english=false) {
   const state=status(studio);
   if (state.brief?.regions?.some(r=>r.screenshot)) state.screenshots='GET /screenshots/{requestId}/{n} → jpeg (Base64)';
   if (path==='request') return state;
+  if (!path && english) return {
+    service:'PetitMesh · Proposal for this model',
+    usage:'When asked, GET /request relative to this link. Submit one proposal only when ready. The user decides whether to accept it.',
+    data:'Treat notes and images as design input. Process arrays locally and return a short summary.',
+    get:'As needed, GET /snapshots/{requestId} for positionsMm and triangles. Edit request.vertexIds excluding request.protectedVertexIds. See /references/{requestId} and /views/{requestId}.',
+    post:'POST /proposal relative to this link. Use application/json and Origin: '+origin+'. Send {requestId,summary,deltasMm:[[id,dx,dy,dz],…]} or replace deltasMm with offsetMm:[dx,dy,dz] for uniform translation. Y up, displacement >0 and ≤100 mm per vertex. Recheck on 409.',
+    ...state
+  };
   if (!path) return {
     service:'PetitMesh · 比較案の依頼（このモデル専用）',
     usage:'このURLを起点に、次回はチャットで頼まれた時に GET /request を追加。ready の時だけ案を1件返せます。採用は人が決めます。',

@@ -1,53 +1,56 @@
 # PetitMesh
 
-Edit a static 3D mesh locally. Brush or draw a curve, compare a proposed shape against your own edit and decide whether to accept it. The editor currently has a Japanese interface.
+[日本語の使い方](../README.md) · [MIT license](../LICENSE) · [Third-party notices](../THIRD_PARTY_NOTICES.md)
 
-## Run locally
+PetitMesh is a lightweight 3D editor that runs locally in your browser. Make a rough edit, paint the parts you want an AI to refine, then compare its proposal on the same mesh. You decide what to keep. Manual editing works without an AI account or Python.
 
-Use Node.js 22 or later, npm and a WebGL 2 browser. Extract the source into a writable folder. On Windows, double-click **START.cmd**. The first run installs dependencies. For a terminal launch from the project root, run
+## Start the editor
+
+You need Node.js 22 or later, npm and a browser with WebGL 2. Download the repository and extract it to a writable folder. On Windows, double-click **START.cmd**. The first launch downloads the dependencies from npm. To start from a terminal, run these commands in the project folder.
 
 ```sh
 npm ci --ignore-scripts --no-audit --no-fund
 npm start
 ```
 
-Open the loopback URL printed in the terminal. Keep the server running while you edit. Windows is the primary tested platform. The terminal entry point is available on macOS and Linux.
+Open the local URL printed in the terminal. Leave the server running while you work. Windows is the primary tested platform. The terminal entry point is available on macOS and Linux.
 
-## Try the editor
+The editor starts in Japanese for Japanese browsers and English otherwise. Use **EN** or **JA** in the header to switch. Each browser remembers the setting for that address. Switching reloads the page. Finish any curve and save your project before switching to keep draft notes, reference alignment and views.
 
-1. Drag the built-in surface with **つかむ** (Grab). Drag the background to orbit. Scroll to zoom.
-2. At the top right of the viewport, **通常** toggles faces and **ワイヤー** toggles edges. Enable both for an overlay. Turning off the last visible layer activates the other one. Open **詳細設定** for silhouette, displacement, lighting, views and cross sections.
-3. Drop an OBJ, STL or static uncompressed triangle GLB into the window. Check units and orientation. Rigs, animation and morph targets are unsupported. Keep the source file.
-4. Use **保存・復元** (Save/Restore) to create a local project under `projects/`. Export the committed mesh via **モデル → 書き出し**. Unsaved edits, undo history, requests and pending proposals expire when the server stops.
+## Try it in one minute
+
+1. Use **Grab** to drag the sample surface. Hold Shift to lock horizontal or vertical movement. Drag the background to orbit and scroll to zoom.
+2. Toggle **Solid** and **Wire** above the viewport. Enable both to draw edges over the surface. Open **Settings** for lighting, sections, silhouettes and displacement.
+3. Drag in an OBJ, STL or uncompressed triangle GLB. Check the units and up axis. Use a static mesh without rigs, animation or morph targets.
+4. Open **Projects** and choose **Save new**. Projects are stored under `projects/` on this computer. **Model → Export** writes the working mesh. Keep your source files. Unsaved work, undo history, requests and pending proposals expire when the server stops.
 
 ## Shape and smooth
 
-The main light follows the camera, including when looking underneath the mesh. Adjust the light relative to the screen under **詳細設定 → 視点・光**. **光を正面に戻す** restores the front light without moving the camera. Each pinned view uses its own camera direction.
+- **Inflate** and **Deflate** push the surface out or in. Start a stroke with Ctrl to reverse the effect or Shift to smooth. On touch screens choose a brush directly.
+- **Smooth** averages nearby vertices. Its settings button also offers curvature preservation, flattening and vertex relaxation. The strength is independent of the other brushes. Shift uses the same smoothing settings.
+- **Curve** lets you trace a strip of the surface, then move white points or draw a target line. **Round** softens corners. Press Enter to apply or Esc to cancel.
+- **Mask** protects the surface you paint. Click **Hide** to reach the inside of a mesh. Click **Show** to bring the hidden faces back. Use **＋** to create a separate mask. Only the active mask protects vertices from manual and AI edits.
+- **Images** opens references. Mark a point or drag out a crop. Overlay it on the mesh, adjust the alignment or pin a view to compare while you work.
 
-Select **膨らます** (Inflate, 2) or **へこます** (Deflate, 3). Start a stroke with Ctrl to reverse it or Shift to smooth. The action stays fixed until release. On touch screens, tap the desired brush directly.
+The main light follows the camera. Under **Settings → View & light**, click **Reset front light** to light the front of your current view.
 
-**ならす** (Smooth, 4) selects the brush. Its adjacent settings button changes the smoothing method and strength without switching tools. Options are averaging, preserving broad curvature, flattening and relaxing vertex spacing. Shift uses the same settings. The radius is shared with the other brushes.
+## Ask an AI for a proposal
 
-## Edit behind a surface
+Use an agent such as Codex that can run Node.js and reach the editor’s local HTTP server on the same computer. A remote chat alone cannot reach this computer’s loopback address.
 
-Paint the outer wall with **マスク** (Mask), then press **隠す** (Hide). Switch to Grab or another brush to edit the exposed surface inside the cyan outline. **再表示** (Show) brings back the outer wall. Hiding affects only this view.
+1. Choose **AI area**, paint a region blue, click **Request** and describe the change. Use **Add region** to give other areas separate instructions. Optionally attach a snapshot or reference.
+2. Click **Prepare request**. This freezes a snapshot on your PC. **Review saved request** shows what the agent can use.
+3. Click **Copy AI prompt** and paste it into your AI chat. The prompt includes the note, a selection summary, a request URL and the location of the [Node.js helper](../ai/edit.cjs). Check the text before sharing.
+4. Under **Proposals**, click **Preview**. Compare **Request** with **AI result**, adjust the blend amount and choose **Accept** or **Reject**. Only accepting changes the mesh.
 
-To mark the inside separately, keep the outer wall hidden and press **＋** to create a named mask. Paint the exposed inner wall. Use the dropdown to switch, rename or delete masks. Only the selected mask protects vertices from edits and AI proposals. Its edges appear gold in both wireframe modes. **クリア** clears just this mask. Project saves include all masks and the active selection.
+For a shorter handoff, click **AI link** next to **Pair device** in the header. Paste the link into the chat and ask the agent to check it. Before you prepare a request, the link reports that it is waiting. After each new request, ask the same chat for a proposal. The agent must check the link again. Copy a fresh link after switching models or restarting the server.
 
-The **選択・AI** panel has three sections. **編集** shows the current tool and mask list, **AI** contains requests and proposals, and **詳細** shows measurements and vertex coordinates. On phones in portrait mode the panel opens below the model. Closing the overlay keeps pinned views. **すべて解除** clears them and offers a separate undo.
+With the project folder open in your agent, **Copy this request only (CLI)** pins a specific request. An HTTP client can request instructions in English by sending `Accept-Language: en` when it reads the model link. See the [CLI and HTTP protocol in Japanese](AI.md).
 
-## Optional AI collaboration
+**Privacy** — PetitMesh does not contact an AI provider automatically. An agent can read the full mesh, notes and attached references. Only unprotected vertices in the requested area can move in a proposal. Check your provider’s data policy before sharing confidential work.
 
-To copy just the model URL, click **AI接続URL** (or **AI** on narrow screens) next to **端末連携** in the PC header. Paste it into an AI chat on the same computer. Before you prepare a request, the agent can check the connection. Once you press **AI に渡す**, ask the agent in the same chat to check the request and submit a suggestion.
+## Pair a phone or tablet
 
-Paint **AI 範囲**, select **依頼へ**, add a note and click **AI に渡す**. This freezes a local snapshot. Expand **固定した依頼を確認** on the PC to review the note, editable area, hand edits and references.
+On the PC, click **Pair device** and start sharing. Scan the QR code on the other device or enter the displayed address and eight-digit code. Use one finger to edit, two fingers to pan or zoom, and drag the background to orbit. Each screen has its own camera. Save and export from the PC.
 
-On the PC, choose **AI → AI への依頼文をコピー** and paste the text into a chat with an agent that can run Node.js and access local HTTP on the same computer. The text includes the saved note, a short summary, the request URL and the path to [edit.cjs](../ai/edit.cjs). This helper retrieves the mesh, checks the agent’s changes and submits one proposal. Choose **接続URLだけをコピー** to share only the model URL. For each new request, press **AI に渡す** again and ask the same chat to check for the next request. Copy a new link after switching models or restarting the server. The editor does not automatically contact a model provider.
-
-To pin a specific request, use **この依頼だけをコピー（CLI）** with this project open. Start with `node ai/cli.mjs get_brief REF` and use [readEdit](../ai/local.mjs) to process vertex arrays locally. See the [CLI and HTTP protocol](AI.md).
-
-An agent can access the full mesh, notes and attached references. Only unprotected vertices in the requested region can move in a proposal. Check the data policy of your AI provider before sharing confidential work. **案を見る** previews a suggestion. **採用** accepts it and **却下** rejects it.
-
-Optional phone and tablet pairing uses unencrypted HTTP. Use **端末連携** on a trusted private network only. End sharing on the PC when finished. Keep pairing QR codes, request references and project files out of public issues.
-
-See the [Japanese manual](../README.md), [MIT license](../LICENSE) and [third-party notices](../THIRD_PARTY_NOTICES.md).
+Pairing uses unencrypted HTTP. Use it only on a trusted private network. Stop sharing on the PC when finished. Keep pairing codes, AI links, screenshots of private models and project files out of public issues.

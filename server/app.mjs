@@ -10,6 +10,8 @@ import { aiPrompt, readAiLink, proposeViaLink } from './ai-link.mjs';
 
 const files = new Map([
   ['/', 'editor/index.html'],
+  ['/i18n.mjs','editor/i18n.mjs'],
+  ['/en.mjs','editor/en.mjs'],
   ['/editor.mjs', 'editor/editor.mjs'],
   ['/devices.mjs', 'editor/devices.mjs'],
   ['/brush.mjs', 'core/brush.mjs'],
@@ -63,6 +65,7 @@ export function createStudio(resume, projectRoot, deviceOptions, importedSource)
   }
   const server = createServer(async (req, res) => {
     const host = '127.0.0.1:' + server.address().port;
+    const english=/^en(?:[-,;]|$)/i.test(req.headers['accept-language'] ?? '');
     const path = /^\/\?model=[a-f0-9-]{36}(&project=studio-[a-f0-9-]{36})?$/.test(req.url) ? '/' : req.url;
     const json = (status, value) => {
       res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
@@ -80,7 +83,7 @@ export function createStudio(resume, projectRoot, deviceOptions, importedSource)
         const [,link,resource='']=/^\/ai\/([a-f0-9-]{36})(?:\/(.*))?$/.exec(path) ?? [];
         const studio=aiLinks.get(link);
         if (!studio) throw new ApiError('missing_ai_link',404);
-        if (req.method==='GET') return json(200,readAiLink(studio,resource,'http://'+host));
+        if (req.method==='GET') return json(200,readAiLink(studio,resource,'http://'+host,english));
         if (req.method!=='POST' || resource!=='proposal') throw new ApiError('method_not_allowed',405);
         return json(200,proposeViaLink(studio,await readJson(req,host,16*1024*1024)));
       }
@@ -95,7 +98,7 @@ export function createStudio(resume, projectRoot, deviceOptions, importedSource)
         const {studio,projects,obj} = context;
         if (req.method==='GET' && resource==='ai-link') return json(200,{url:'http://'+host+'/ai/'+context.link});
         if (req.method==='GET' && resource.startsWith('ai-prompt/'))
-          return json(200,aiPrompt(studio,'http://'+host+'/ai/'+context.link,resource.slice('ai-prompt/'.length)));
+          return json(200,aiPrompt(studio,'http://'+host+'/ai/'+context.link,resource.slice('ai-prompt/'.length),english));
         if (req.method==='GET' && resource==='models') return json(200,models());
         if (req.method==='GET' && resource==='base') active=key;
         if (req.method === 'GET' && resource==='projects') return json(200,await projects.list());
