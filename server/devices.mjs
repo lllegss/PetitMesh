@@ -35,7 +35,7 @@ async function body(req) {
 
 // Only the editor and operations for one workspace cross this listener.
 // Never relay a client-supplied URL, cookies, auth headers or filesystem paths.
-const assets=new Set(['/','/i18n.mjs','/en.mjs','/editor.mjs','/viewer.mjs','/brush.mjs','/devices.mjs','/style.css',
+const assets=new Set(['/','/i18n.mjs','/en.mjs','/help.mjs','/editor.mjs','/viewer.mjs','/brush.mjs','/devices.mjs','/style.css',
   '/OrbitControls.js','/three.module.js','/three.core.min.js']);
 const allowed={
   GET:/^(base|workspace|proposals|proposals\/proposal-[a-f0-9-]{36}|references\/req-[a-f0-9-]{36}|screenshots\/req-[a-f0-9-]{36}\/[1-9])$/,

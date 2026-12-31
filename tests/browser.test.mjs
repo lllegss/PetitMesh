@@ -37,6 +37,56 @@ async function openEditor(t, { hasTouch = false, projectRoot, locale='ja-JP' } =
   return { page, cli, errors, external };
 }
 
+for (const locale of ['ja-JP','en-US']) test('Help, tooltips and AI guide · '+locale,async t=>{
+  const en=locale==='en-US';
+  const {page,errors,external}=await openEditor(t,{locale,hasTouch:true});
+  const capture=async name=>{
+    if(process.env.MESH_CAPTURE!=='1') return;
+    const {mkdir}=await import('node:fs/promises');
+    await mkdir('output/help',{recursive:true});
+    await page.screenshot({path:'output/help/'+locale+'-'+name+'.png'});
+  };
+  await page.hover('#inflate');
+  await page.waitForSelector('#toolTip:visible');
+  assert.match(await page.textContent('#toolTip'),en?/Inflate.*CtrlDeflate.*ShiftSmooth/:/膨らます.*Ctrlへこます.*Shiftならす/);
+  await capture('tip');
+  await page.keyboard.press('Escape');
+  assert.ok(await page.isHidden('#toolTip'));
+  await page.click('#help');
+  await page.waitForSelector('#helpDialog[open]');
+  assert.equal(await page.textContent('#helpTitle'),en?'PetitMesh help':'PetitMesh ヘルプ');
+  await capture('basics');
+  for (const topic of ['basics','brushes','shape','devices','ai']) {
+    await page.click('[data-topic="'+topic+'"]');
+    const content=await page.textContent('#helpBody');
+    if (en) assert.doesNotMatch(content,/[ぁ-んァ-ン一-龥]/);
+    else assert.match(content,/[ぁ-んァ-ン一-龥]/);
+    if (topic==='brushes') assert.equal(await page.locator('#helpBody li').count(),8);
+  }
+  assert.equal(await page.locator('#helpBody ol li').count(),6);
+  await capture('ai');
+  await page.keyboard.press('2');
+  await page.keyboard.press('Escape');
+  assert.ok(await page.isHidden('#helpDialog'));
+  assert.equal(await page.getAttribute('#grab','aria-pressed'),'true');
+  await page.click('#aiTab');
+  await page.fill('#note','My draft 変更しない');
+  await page.click('#aiHelp');
+  assert.equal(await page.getAttribute('[data-topic=ai]','aria-pressed'),'true');
+  for(const width of [390,320]) {
+    await page.setViewportSize({width,height:640});
+    await capture('mobile-'+width);
+    assert.ok(await page.evaluate(()=>['header','#helpDialog','#helpTopics','#helpBody'].every(id=>{
+      const el=document.querySelector(id);
+      return el.getBoundingClientRect().right<=innerWidth+1 && el.scrollWidth<=el.clientWidth+1;
+    })),locale+' '+width);
+  }
+  await page.tap('#closeHelp');
+  assert.equal(await page.inputValue('#note'),'My draft 変更しない');
+  assert.deepEqual(errors,[]);
+  assert.deepEqual(external,[]);
+});
+
 test('English UI, prompt and language preference keep user input intact',async t=>{
   const {page,errors,external}=await openEditor(t,{locale:'en-US'});
   const {mkdir}=await import('node:fs/promises');
@@ -754,6 +804,12 @@ test('カーブを複数視点から調整し、確定前の履歴と作業版�
   await drag(initial,8,-42);
   const moved = await middle();
   assert.ok(Math.abs(moved[1]-initial[1]+42)<1);
+  await page.click('#help');
+  await page.click('[data-topic=shape]');
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Escape');
+  assert.ok(await page.isHidden('#helpDialog'));
+  assert.deepEqual(await middle(),moved);
   assert.equal(await page.isEnabled('#applyCurve'),true);
   await page.keyboard.press('Control+z');
   assert.deepEqual(await middle(),initial);

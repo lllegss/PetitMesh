@@ -19,6 +19,8 @@ The editor starts in Japanese for Japanese browsers and English otherwise. Use *
 
 ## Try it in one minute
 
+Click **?** in the header for shortcuts, brushes, shaping, AI requests and device pairing. Hover over a tool for a quick tip. The **?** beside **AI request** opens the six-step AI guide directly. Close help with **×** or Esc to return to your work.
+
 1. Use **Grab** to drag the sample surface. Hold Shift to lock horizontal or vertical movement. Drag the background to orbit and scroll to zoom.
 2. Toggle **Solid** and **Wire** above the viewport. Enable both to draw edges over the surface. Open **Settings** for lighting, sections, silhouettes and displacement.
 3. Drag in an OBJ, STL or uncompressed triangle GLB. Check the units and up axis. Use a static mesh without rigs, animation or morph targets.

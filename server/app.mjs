@@ -11,6 +11,7 @@ import { aiPrompt, readAiLink, proposeViaLink } from './ai-link.mjs';
 const files = new Map([
   ['/', 'editor/index.html'],
   ['/i18n.mjs','editor/i18n.mjs'],
+  ['/help.mjs','editor/help.mjs'],
   ['/en.mjs','editor/en.mjs'],
   ['/editor.mjs', 'editor/editor.mjs'],
   ['/devices.mjs', 'editor/devices.mjs'],

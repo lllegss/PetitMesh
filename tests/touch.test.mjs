@@ -28,11 +28,20 @@ test('English phone pairing loads the local translation and preserves the sessio
   await phone.click('#joinSubmit');
   await phone.waitForSelector('#status.online');
   assert.equal(await phone.textContent('#grab'),'Grab');
+  await phone.tap('#help');
+  await phone.tap('[data-topic=devices]');
+  assert.match(await phone.textContent('#helpBody'),/Scan the QR code/);
+  await phone.tap('#closeHelp');
+  assert.ok(await phone.isHidden('#toolTip'));
   assert.ok(await phone.isHidden('#aiLinkCopy'));
   assert.ok(await phone.evaluate(()=>document.body.scrollWidth<=innerWidth));
   await Promise.all([phone.waitForEvent('load'),phone.tap('#language')]);
   await phone.waitForSelector('#status.online');
   assert.equal(await phone.textContent('#grab'),'つかむ');
+  await phone.tap('#help');
+  await phone.tap('[data-topic=ai]');
+  assert.equal(await phone.locator('#helpBody ol li').count(),6);
+  await phone.tap('#closeHelp');
   assert.ok(await phone.isHidden('#joinDevice'));
 });
 

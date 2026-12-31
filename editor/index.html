@@ -28,12 +28,13 @@
   </div>
   <button id="language" type="button" disabled title="Switch to English">EN</button>
   <span id="status" role="status">接続中</span>
+  <button id="help" class="helpButton" aria-label="ヘルプ" title="ヘルプ" aria-controls="helpDialog" aria-haspopup="dialog">?</button>
   <button id="aiLinkCopy" title="このモデルのAI接続URLをコピーして、同じPCのAIに渡す" aria-label="AI接続URLをコピー" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="10" height="11" rx="2"/><path d="M4 13H3a1 1 0 0 1-1-1V4a2 2 0 0 1 2-2h7a1 1 0 0 1 1 1v1"/></svg>AI<span>接続URL</span></button>
   <button id="pairMenu" title="スマホ・タブレットと連携" aria-label="端末連携" hidden><svg viewBox="0 0 20 20"><rect x="5" y="1.5" width="10" height="17" rx="2"/><path d="M8 15.5h4"/></svg><span>端末連携</span></button>
   <button id="modelMenu" title="モデルの読み込み・書き出し・切り替え" aria-label="モデル" hidden><svg viewBox="0 0 20 20"><path d="M2 6l8-4 8 4v8l-8 4-8-4zM2 6l8 4 8-4M10 10v8"/></svg><span>モデル</span></button>
     <button id="project" title="プロジェクトを保存・復元" aria-label="保存・復元" hidden><svg viewBox="0 0 20 20"><path d="M3 2h11l3 3v13H3zM6 2v6h7V2M6 18v-7h8v7"/></svg><span>保存・復元</span></button>
   <button id="refToggle" aria-label="参照画像" aria-controls="references" aria-expanded="false" title="参照画像を表示・非表示" disabled><svg viewBox="0 0 20 20"><rect x="2" y="3" width="16" height="14" rx="2"/><path d="m2 15 5-5 3 3 3-4 5 6"/><circle cx="7" cy="7" r="1"/></svg>参照画像</button>
-  <button id="panel" aria-controls="inspector" aria-expanded="true"><svg viewBox="0 0 20 20"><path d="M2 3h16v14H2ZM12 3v14"/></svg>選択・AI<span id="dot" hidden></span></button>
+  <button id="panel" aria-label="選択・AI" aria-controls="inspector" aria-expanded="true"><svg viewBox="0 0 20 20"><path d="M2 3h16v14H2ZM12 3v14"/></svg>選択・AI<span id="dot" hidden></span></button>
 </header>
 <div id="aiCopyMessage" role="status"></div>
 <main>
@@ -338,7 +339,7 @@
       </ul>
     </section>
     <section class="aiPane" id="requestPane">
-      <div class="line"><h2>AI への依頼</h2><span class="intent" id="intent">大まかな形</span></div>
+      <div class="line"><h2>AI への依頼</h2><button id="aiHelp" class="helpButton" aria-label="AI連携ガイド" title="AI連携ガイド" aria-controls="helpDialog" aria-haspopup="dialog">?</button><span class="intent" id="intent">大まかな形</span></div>
       <div class="line" id="lockActions">
         <button id="protect" disabled>選択を保護</button>
         <span id="locked">外周を固定</span><button id="unlock" hidden>解除</button>
@@ -403,6 +404,15 @@
     </section>
   </aside>
 </main>
+<div id="toolTip" role="tooltip" hidden></div>
+<dialog id="helpDialog" aria-labelledby="helpTitle">
+  <div class="line helpHead">
+    <h2 id="helpTitle">PetitMesh ヘルプ</h2>
+    <button id="closeHelp" aria-label="閉じる" autofocus>×</button>
+  </div>
+  <div id="helpTopics" role="group" aria-label="項目を選択"></div>
+  <div id="helpBody" role="region" tabindex="0"></div>
+</dialog>
 <dialog id="smoothDialog" aria-labelledby="smoothHeading">
   <form method="dialog">
     <div class="line"><h2 id="smoothHeading">ならすの設定</h2><button aria-label="設定を閉じる" class="smoothClose">×</button></div>

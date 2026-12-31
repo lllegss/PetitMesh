@@ -1,8 +1,10 @@
 import { tr, language, localize, switchLanguage } from '/i18n.mjs';
+import { setupHelp } from '/help.mjs';
 import { topology, region, mirrorMap } from '/brush.mjs';
 import { createViewer, viewCamera } from '/viewer.mjs';
 
 localize();
+setupHelp();
 const $ = id => document.getElementById(id);
 const views = [...document.querySelectorAll('[data-view]')];
 const tools = [...document.querySelectorAll('[data-tool]')];

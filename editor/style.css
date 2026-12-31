@@ -23,6 +23,65 @@ h2 { font-size: 16px; font-weight: 600; letter-spacing: .04em }
 #status.online::before { background: #63d7b2 }
 #language { padding:4px 6px; font-size:12px; font-weight:600; margin-left:auto }
 #language + #status { margin-left:0; white-space:nowrap }
+.helpButton { width:29px; height:29px; flex:none; padding:0; font-weight:600; font-size:15px; border-radius:50% }
+#requestPane h2 { white-space:nowrap }
+#aiHelp { width:23px; height:23px; margin-right:auto; font-size:13px; color:#bcdfff; border-color:#45678a; background:#1b3046 }
+#requestPane .intent { text-align:right }
+@media(max-width:1180px) {
+  header .label { display:none }
+}
+@media(max-width:920px) {
+  header:has(#pairMenu:not([hidden])) h1 { display:none }
+}
+@media(max-width:410px) {
+  header:has(#aiLinkCopy:not([hidden])) #panel { font-size:0; gap:0; padding:5px }
+  header:has(#aiLinkCopy:not([hidden])) #panel svg { display:block }
+  header #help { width:26px; height:26px }
+}
+@media(max-width:350px) {
+  header:has(#aiLinkCopy:not([hidden])) .history button { padding-inline:4px }
+}
+#helpDialog {
+  width:min(570px,96vw); max-width:none; max-height:min(90dvh,680px); padding:0;
+  border-radius:14px; border:1px solid #46545f; background:#192128; color:inherit;
+  box-shadow:0 16px 64px #0008; overflow:hidden;
+}
+#helpDialog[open] { display:flex; flex-direction:column }
+#helpDialog::backdrop { background:#070c12bb }
+.helpHead { padding:15px 19px 11px; flex:none }
+#helpTitle { font-size:17px; letter-spacing:0 }
+#closeHelp { font-size:20px; width:32px; height:32px; padding:0; background:transparent; border-color:transparent }
+#closeHelp:is(:hover,:focus-visible) { border-color:var(--accent) }
+#helpTopics { flex:none; display:flex; flex-wrap:wrap; gap:5px; padding:0 18px 14px; border-bottom:1px solid var(--edge) }
+#helpTopics button { flex:auto; padding:5px 8px; font-size:13px; white-space:nowrap }
+#helpBody { overflow:auto; overscroll-behavior:contain; padding:4px 22px 10px; background:#151b21; scrollbar-color:#485662 transparent }
+#helpBody :is(ol,ul) { list-style:none; margin:0; padding:0; counter-reset:step }
+#helpBody li { position:relative; padding:10px 0 }
+#helpBody li+li { border-top:1px solid #2a343d }
+#helpBody ol li { padding-left:38px; counter-increment:step }
+#helpBody ol li::before {
+  content:counter(step); position:absolute; left:0; top:12px; display:grid; place-items:center;
+  width:25px; height:25px; background:#20364d; color:#b8dcff; font-weight:600; border-radius:50%;
+}
+#helpBody h3,#toolTip strong { display:flex; align-items:center; gap:9px; font-size:14px; font-weight:600; margin:0 }
+#helpBody svg { width:19px; height:19px; stroke:var(--accent); fill:none; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round }
+#helpBody p,#toolTip p { font-size:13px; line-height:1.6; margin:4px 0 0; color:#bdc9d3 }
+#helpBody>p { background:#1d2a35; color:#c5dcef; padding:9px 12px; margin:4px 0 9px; border-radius:6px }
+#helpBody kbd,#toolTip kbd { font:12px/1.6 Consolas,monospace; display:inline-block; border:1px solid #465461; background:#24303a; border-radius:4px; padding:0 6px; color:#f1f5f8 }
+.helpKeys { display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:7px; font-size:12px; color:#e2e9ef }
+.helpKeys kbd:not(:first-child) { margin-left:5px }
+#toolTip {
+  position:fixed; z-index:10; pointer-events:none; width:max-content; max-width:min(295px,calc(100vw - 16px));
+  padding:10px 13px; border-radius:8px; background:#10171efc; border:1px solid #4d5e6b; box-shadow:0 6px 20px #0007;
+}
+#toolTip strong { color:var(--accent) }
+@media(max-width:520px) {
+  .helpHead { padding:9px 12px 6px }
+  #helpBody { padding-inline:14px }
+  #helpTopics { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); padding:0 10px 9px }
+  #helpTopics button { grid-column:span 2; font-size:12px; padding:7px 3px }
+  #helpTopics button:nth-child(n+4) { grid-column:span 3 }
+}
 :lang(en) #aiLinkCopy span { margin-left:3px }
 @media(max-width:1100px) { header:has(#language) { gap:6px; padding-inline:8px } }
 @media(max-width:780px) { header:has(#language) #revision { display:none } }
