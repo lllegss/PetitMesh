@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>PetitMesh · 共同編集</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+  <script type="importmap">{"imports":{"three":"/three.module.js"}}</script>
+  <link rel="modulepreload" href="/three.module.js">
+  <link rel="modulepreload" href="/three.core.min.js">
+  <link rel="modulepreload" href="/viewer.mjs">
+  <link rel="modulepreload" href="/OrbitControls.js">
+  <link rel="modulepreload" href="/brush.mjs">
+  <script type="module" src="/editor.mjs"></script>
+</head>
+<body>
+<header>
+  <svg viewBox="0 0 36 36" aria-hidden="true" class="logo">
+    <path d="m2 22 16 9 16-9M2 15l16 9 16-9" fill="none" stroke="currentColor" stroke-width="2.8"/>
+    <path d="M2 10 18 1l16 9-16 9Z" fill="currentColor"/>
+  </svg>
+  <h1>PetitMesh</h1><span class="label">サンプル曲面</span><span id="revision">版 0</span>
+  <div class="group history">
+    <button id="undo" disabled title="元に戻す (Ctrl+Z)" aria-label="元に戻す"><svg viewBox="0 0 20 20"><path d="M7 3 2 8l5 5M2 8h10a5 5 0 0 1 0 10H8"/></svg></button>
+    <button id="redo" disabled title="やり直す (Ctrl+Y)" aria-label="やり直す"><svg viewBox="0 0 20 20"><path d="m13 3 5 5-5 5m5-5H8a5 5 0 0 0 0 10h4"/></svg></button>
+  </div>
+  <span id="status" role="status">接続中</span>
+  <button id="aiLinkCopy" title="このモデルのAI接続URLをコピーして、同じPCのAIに渡す" aria-label="AI接続URLをコピー" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="10" height="11" rx="2"/><path d="M4 13H3a1 1 0 0 1-1-1V4a2 2 0 0 1 2-2h7a1 1 0 0 1 1 1v1"/></svg>AI<span>接続URL</span></button>
+  <button id="pairMenu" title="スマホ・タブレットと連携" aria-label="端末連携" hidden><svg viewBox="0 0 20 20"><rect x="5" y="1.5" width="10" height="17" rx="2"/><path d="M8 15.5h4"/></svg><span>端末連携</span></button>
+  <button id="modelMenu" title="モデルの読み込み・書き出し・切り替え" aria-label="モデル" hidden><svg viewBox="0 0 20 20"><path d="M2 6l8-4 8 4v8l-8 4-8-4zM2 6l8 4 8-4M10 10v8"/></svg><span>モデル</span></button>
+    <button id="project" title="プロジェクトを保存・復元" aria-label="保存・復元" hidden><svg viewBox="0 0 20 20"><path d="M3 2h11l3 3v13H3zM6 2v6h7V2M6 18v-7h8v7"/></svg><span>保存・復元</span></button>
+  <button id="refToggle" aria-controls="references" aria-expanded="false" title="参照画像を表示・非表示" disabled><svg viewBox="0 0 20 20"><rect x="2" y="3" width="16" height="14" rx="2"/><path d="m2 15 5-5 3 3 3-4 5 6"/><circle cx="7" cy="7" r="1"/></svg>参照画像</button>
+  <button id="panel" aria-controls="inspector" aria-expanded="true"><svg viewBox="0 0 20 20"><path d="M2 3h16v14H2ZM12 3v14"/></svg>選択・AI<span id="dot" hidden></span></button>
+</header>
+<div id="aiCopyMessage" role="status"></div>
+<main>
+  <section class="viewer">
+    <div class="toolbar" role="group" aria-label="編集ツール">
+      <button id="grab" data-tool aria-pressed="true" title="つかむ (1)"><svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4M18 8l4 4-4 4"/></svg>つかむ</button>
+      <button id="inflate" data-tool title="膨らます (2) ・ Ctrl でへこます ・ Shift でならす"><svg viewBox="0 0 24 24"><path d="M1 19c6 0 4-6 11-6s5 6 11 6M12 10V2m-4 4 4-4 4 4"/></svg>膨らます</button>
+      <button id="deflate" data-tool title="へこます (3) ・ Ctrl で膨らます ・ Shift でならす"><svg viewBox="0 0 24 24"><path d="M1 14c6 0 4 6 11 6s5-6 11-6M12 2v10M8 8l4 4 4-4"/></svg>へこます</button>
+      <div class="smoothPair">
+        <button id="smooth" data-tool title="表面をならす (4)"><svg viewBox="0 0 24 24"><path d="m2 10 4-4 4 4 4-4 4 4 4-4M2 18c7-7 13 5 20-2"/></svg>ならす</button>
+        <button id="smoothSettings" aria-label="ならすの設定" title="ならすの設定" aria-haspopup="dialog" aria-controls="smoothDialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m6 0h8M3 17h9m6 0h3"/><circle cx="10" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg></button>
+      </div>
+      <button id="restore" data-tool title="なぞった場所を原型に近づける (5)"><svg viewBox="0 0 24 24"><path d="m3 15 10-11 8 7-9 10H9ZM8 10l8 7M11 21h11"/></svg>原型へ</button>
+      <button id="mask" data-tool title="保護を塗る・Shiftで消す (6)"><svg viewBox="0 0 24 24"><path d="m12 2 8 3v6c0 6-5 9-8 11-3-2-8-5-8-11V5Zm0 0v20"/></svg>マスク</button>
+      <button id="curve" data-tool title="点を動かす・仕上がり線を描く (9)"><svg viewBox="0 0 24 24"><path d="M4 16Q6 5 12 5T20 16"/><circle cx="4" cy="18" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="20" cy="18" r="2"/></svg>カーブ</button>
+      <button id="target" data-tool title="AI に変えてほしい部分を塗る (0)"><svg viewBox="0 0 24 24"><path d="M9 3H4v5m11-5h5v5M4 16v5h5m6 0h5v-5"/><path d="M7 15 14 8m-4 9 7-7"/></svg>AI範囲</button>
+    </div>
+    <div class="tuning">
+      <label for="radius">半径</label><input id="radius" type="range" min="5" max="50" value="22"><output id="size" for="radius">22 mm</output>
+      <label for="strength">強さ</label><input id="strength" type="range" min="1" max="100" value="65"><output id="power" for="strength">65%</output>
+      <button id="mirror" aria-pressed="false" title="原型の X 座標を基準に反対側も編集"><svg viewBox="0 0 20 20"><path d="M10 1v18M2 16 7 5v11ZM18 16 13 5v11Z"/></svg>左右対称</button>
+    </div>
+    <div id="viewShelf" hidden>
+      <button id="showPins"></button>
+      <button id="clearPins">すべて解除</button>
+      <button id="undoPins" hidden>固定視点を元に戻す</button>
+      <button id="dismissPins" hidden>閉じる</button>
+    </div>
+    <div id="overlayBar" hidden role="group" aria-label="画像の重ね表示">
+      <button id="overlayEye" aria-pressed="true" title="重ね画像を表示・非表示 (R)"><svg viewBox="0 0 20 20"><path d="M1 10Q10-2 19 10Q10 22 1 10Z"/><circle cx="10" cy="10" r="3"/></svg>重ね表示</button>
+      <label for="opacity">濃さ</label><input type="range" id="opacity" min="5" max="100" value="42"><output id="opacityValue" for="opacity">42%</output>
+      <button id="alignImage" aria-pressed="false">位置合わせ</button>
+      <button id="pinView" title="この視点を小窓に固定"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="3" width="16" height="14" rx="2"/><path d="M9 10h7v5H9z" fill="currentColor"/></svg><span>小窓に固定</span></button>
+      <button id="restoreImageView" title="位置合わせした視点に戻す" aria-label="位置合わせした視点に戻す"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6"/><path d="M10 0v6m0 8v6M0 10h6m8 0h6"/></svg></button>
+      <button id="removeOverlay" title="重ね表示と小窓を閉じる（固定視点は残す）" aria-label="重ね表示を閉じる"><svg viewBox="0 0 20 20"><path d="M4 4l12 12M4 16 16 4"/></svg></button>
+      <div id="alignTools" hidden>
+          <select id="axisView" aria-label="モデルの向き" title="モデルを決まった向きから見る">
+            <option value="" disabled selected>視点</option>
+            <option value="z">正面</option><option value="x">右側</option><option value="y">真上</option>
+          </select>
+          <span>ドラッグで移動</span>
+        <div class="group"><button id="overlayOut" aria-label="重ね画像を縮小">−</button><button id="overlayScale" title="倍率を100%に戻す">100%</button><button id="overlayIn" aria-label="重ね画像を拡大">＋</button></div>
+        <label for="overlayAngle">回転</label><input id="overlayAngle" type="range" min="-180" max="180" value="0">
+        <output for="overlayAngle" id="overlayDegrees">0°</output>
+        <button id="overlayReset">リセット</button>
+      </div>
+    </div>
+    <div id="stage">
+      <canvas id="model" aria-label="サンプル曲面の3D表示"></canvas>
+      <div id="regionPins" role="group" aria-label="3D上の指示位置"></div>
+      <div id="overlayLayer" hidden><div id="overlayFrame"><img id="overlayImage" draggable="false" alt=""></div></div>
+      <svg id="curveOverlay" aria-hidden="true" hidden>
+        <polyline id="curveBase"/><path id="curveLinks"/><polyline id="curveShape"/><g id="handles"/>
+      </svg>
+      <div id="curveBar" hidden>
+        <span id="curveStep" role="status">動かす部分をなぞる</span>
+        <button id="cancelCurve" title="調整を破棄 (Esc)" hidden>キャンセル</button>
+        <button id="applyCurve" class="primary" title="1 回の編集として確定 (Enter)" hidden>確定</button>
+      </div>
+      <div id="roundControl" hidden>
+        <button id="roundMore" title="丸みを25%ずつ増やす"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 17V3h15" opacity=".55" stroke-dasharray="2 2"/><path d="M2 17Q2 3 17 3"/></svg>角を丸める</button>
+        <input id="rounding" aria-label="線の丸み" type="range" min="0" max="100" value="0">
+        <output id="roundValue" for="rounding">0%</output>
+      </div>
+      <div class="stageTop">
+        <div id="stats"><span id="viewLabel"></span><span id="meshCounts"></span></div>
+        <div id="changeLegend" hidden><span id="changeBase"></span><span id="changeMin"></span><i></i><span id="changeMax"></span></div>
+        <div class="actions display">
+          <div class="group" id="layers" role="group" aria-label="面と辺の表示">
+            <button data-look="solid" title="面の表示を切り替える" aria-pressed="true"><i></i>通常</button>
+            <button id="wire" data-look="wire" title="辺の表示を切り替える (W)" aria-pressed="false"><i></i>ワイヤー</button>
+          </div>
+          <button id="displayMenu" aria-controls="lookPanel" aria-expanded="false" title="表示・視点・光・断面の詳細設定"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5h3m5 0h8M2 15h8m5 0h3"/><circle cx="7.5" cy="5" r="2.5"/><circle cx="12.5" cy="15" r="2.5"/></svg>詳細設定</button>
+          <button id="home" title="視点を戻す (Home)" aria-label="視点を戻す"><svg viewBox="0 0 20 20"><path d="M4 8a7 7 0 1 1 0 6M3 3v6h6"/></svg></button>
+        </div>
+      </div>
+      <section id="lookPanel" aria-label="表示の詳細設定" hidden>
+        <div class="lookHead">
+          <div id="lookTabs" class="group" role="group" aria-label="表示設定の切り替え">
+            <button data-pane="looks" aria-pressed="true">表示</button>
+            <button data-pane="lighting" aria-pressed="false">視点・光</button>
+            <button data-pane="slicing" aria-pressed="false">断面</button>
+          </div>
+          <button id="closeLook" aria-label="詳細設定を閉じる">×</button>
+        </div>
+        <div id="looks">
+          <div class="lookModes" role="group" aria-label="形状の確認">
+            <button data-look="silhouette"><i></i>シルエット</button>
+            <button data-look="change"><i></i>変形量</button>
+          </div>
+          <p id="lookHint" aria-live="polite"></p>
+          <div class="lookChecks">
+            <label><input id="vertices" type="checkbox">頂点</label>
+            <label><input id="seeThrough" type="checkbox">透過</label>
+            <label><input id="floorGrid" type="checkbox" checked>グリッド</label>
+          </div>
+          <label class="lookRange" id="alphaRow" hidden>透明度<input id="transparency" type="range" min="5" max="95" value="50" step="5"><output for="transparency">50%</output></label>
+          <div id="detailCounts"></div>
+        </div>
+        <div id="lighting" hidden>
+          <div id="viewButtons" role="group" aria-label="視点の切り替え">
+            <button data-side="z">正面</button><button data-side="-z">背面</button>
+            <button data-side="-x">左</button><button data-side="x">右</button>
+            <button data-side="y">上面</button><button data-side="-y">下面</button>
+          </div>
+          <p id="lightHint">光は視点に追従します。角度は画面の正面が基準です。</p>
+          <label class="lookRange">光の向き<input id="lightAngle" type="range" min="-180" max="180" value="0"><output for="lightAngle">0°</output></label>
+          <label class="lookRange">光の高さ<input id="lightHeight" type="range" min="-90" max="90" value="0"><output for="lightHeight">0°</output></label>
+          <button id="resetLight" disabled>光を正面に戻す</button>
+        </div>
+        <div id="slicing" hidden>
+          <div class="group" id="sectionAxes" role="group" aria-label="断面の軸">
+            <button data-slice="off">なし</button><button data-slice="x">X</button><button data-slice="y">Y</button><button data-slice="z">Z</button>
+          </div>
+          <label class="lookRange">位置<input id="slicePosition" type="range" min="0" max="100" value="50"><output for="slicePosition">50%</output></label>
+          <label><input id="flipCut" type="checkbox">反対側を表示</label>
+          <p>片側を隠して内部を確認します。切断面はふさぎません。</p>
+        </div>
+        <div class="lookFoot"><button id="resetLook">表示をリセット</button><button id="doneLook">完了</button></div>
+      </section>
+      <div id="maskBar" hidden>
+        <select id="maskSelect" hidden aria-label="保護マスクの切り替え"></select>
+        <button id="addMask" hidden title="新しいマスクを作成" aria-label="新しいマスクを作成">＋</button>
+        <span id="maskCount"></span>
+        <button id="unmask" aria-pressed="false">消す</button>
+        <button id="hideMask" aria-pressed="false" title="マスク部分を隠す">
+          <svg viewBox="0 0 22 20" aria-hidden="true"><path d="M1 10Q11-4 21 10Q11 24 1 10Z"/><circle cx="11" cy="10" r="3"/><path class="slash" d="M3 2L19 18"/></svg>
+          <span id="hiddenMaskName" hidden></span><span id="hideMaskLabel">隠す</span>
+        </button>
+        <button id="clearMask" title="選択中のマスクだけを空にする">クリア</button>
+      </div>
+      <div id="targetBar" hidden>
+        <strong id="targetCount"></strong>
+        <button id="eraseTarget" aria-pressed="false">消す</button><button id="clearTarget">全解除</button>
+        <button id="chooseTargetRef">参照画像</button><button id="toRequest">依頼へ</button>
+      </div>
+      <div class="group" id="views" aria-label="比較する形">
+        <button data-view="base">原型</button><button data-view="work" aria-pressed="true">作業中</button>
+        <button data-view="snapshot" disabled>依頼時</button><button data-view="proposal" disabled>AI 案</button>
+      </div>
+      <section id="pinned" aria-label="固定した視点のプレビュー" hidden>
+        <div id="pinHead">
+          <span id="pinDrag" title="ドラッグで小窓を移動"><svg viewBox="0 0 14 16" aria-hidden="true"><path d="M4 3h1m4 0h1M4 8h1m4 0h1M4 13h1m4 0h1"/></svg>固定視点</span>
+          <button id="pinRestore" title="この視点と画像の配置をメインに戻す" aria-label="固定した視点に戻す"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6"/><path d="M10 0v6m0 8v6M0 10h6m8 0h6"/></svg></button>
+          <button id="pinHide" title="小窓を隠す" aria-label="小窓を隠す"><svg viewBox="0 0 20 20"><path d="M4 12h12"/></svg></button>
+          <button id="pinClose" title="選んだ視点の固定を解除" aria-label="固定を解除"><svg viewBox="0 0 20 20"><path d="M4 4l12 12M4 16 16 4"/></svg></button>
+        </div>
+        <div id="pinSwitch">
+          <select id="pinList" aria-label="小窓の視点" title="登録した視点を切り替え"></select>
+          <button id="pinAdd" aria-label="メインの視点を追加" title="今のメインの視点を追加。画像が非表示なら濃さ 0% で登録">＋</button>
+          <button id="pinSwap" aria-label="メインと小窓を入れ替え" title="メインと選択中の小窓の視点を入れ替え"><svg viewBox="0 0 20 20"><path d="M2 6h15l-4-4M18 14H3l4 4"/></svg>入替</button>
+        </div>
+        <div id="pinPreview">
+          <canvas id="pinModel" aria-label="固定視点のモデル"></canvas>
+          <div id="pinFrame"><img id="pinImage" draggable="false" alt=""></div>
+          <canvas id="contours" hidden aria-label="見本とモデルの輪郭の差"></canvas>
+        </div>
+        <div id="diffTools" hidden>
+          <div><span>見本</span> ・ <span>モデル</span> ・ 一致</div>
+          <label>背景との色差<input id="diffLevel" type="range" min="6" max="220" value="52"></label>
+          <div id="diffHint" role="status"></div>
+        </div>
+        <div id="pinSettings">
+          <button id="pinDiff" title="輪郭の差を表示。透明または単色背景の画像向け" aria-pressed="false">輪郭差</button>
+          <input type="range" aria-label="小窓の画像の濃さ" id="pinOpacity" min="0" max="100" value="42">
+          <output for="pinOpacity" id="pinValue">42%</output>
+          <button id="pinResize" aria-label="小窓の大きさ" title="ドラッグまたは矢印キーでサイズ変更"><svg viewBox="0 0 20 20"><path d="M4 16 16 4M10 16l6-6M15 16l1-1"/></svg></button>
+        </div>
+      </section>
+      <div id="brushNotice" role="status" hidden></div>
+      <div id="failure" role="alert" hidden></div>
+    </div>
+    <footer><span id="guide">ドラッグで自由移動 ・ Shift で縦横固定</span><span>ホイールで拡大</span><span>右ドラッグで移動</span><span>Alt＋左で回転</span></footer>
+  </section>
+  <section id="references" hidden aria-label="参照画像">
+    <div class="refHead">
+      <h2>参照画像</h2><span id="refCount"></span>
+      <input type="file" id="refFiles" multiple accept="image/png,image/jpeg,image/webp,image/avif,image/bmp" hidden>
+      <button id="refAdd" class="primary">＋ 画像を追加</button>
+      <button id="refExpand" aria-label="参照画像を大きく表示" title="大きく表示" aria-pressed="false"><svg viewBox="0 0 20 20"><path d="M8 3H3v5m9-5h5v5M3 12v5h5m4 0h5v-5"/></svg></button>
+      <button id="refClose" aria-label="参照画像を閉じる" title="閉じる"><svg viewBox="0 0 20 20"><path d="M4 4l12 12M4 16 16 4"/></svg></button>
+    </div>
+    <div id="refGallery" hidden aria-label="画像の切り替え"></div>
+    <div id="refEmpty" hidden>
+      <button id="refChoose">
+        <svg viewBox="0 0 64 58" aria-hidden="true"><rect x="6" y="10" width="44" height="38" rx="5" transform="rotate(-10 28 29)" opacity=".5"/><rect x="12" y="12" width="46" height="38" rx="5" fill="#1b252c"/><path d="m13 43 12-13 8 7 11-14 13 17"/><circle cx="25" cy="23" r="4"/></svg>
+        <strong>画像を選ぶか、ここにドロップ</strong>
+        <span>複数選択・Ctrl+V での貼り付けに対応</span>
+        <span>PNG ・ JPEG ・ WebP ・ AVIF ・ BMP</span>
+      </button>
+      <p>画像上の点や範囲を登録して、モデルと見比べられます。</p>
+    </div>
+    <div id="refContent" hidden>
+      <div class="refFrame">
+        <div id="refViewport" tabindex="-1" aria-label="参照画像の表示と箇所登録">
+          <div id="refPaper"><img id="refImage" draggable="false" alt=""><div id="refMarks"></div><div id="refBox" hidden></div></div>
+        </div>
+        <div class="refTools">
+          <div class="group">
+            <button id="refMark" aria-pressed="true" title="クリックで点、ドラッグで範囲を登録"><svg viewBox="0 0 20 20"><path d="M4 8a6 6 0 1 1 12 0c0 4-6 10-6 10S4 12 4 8Z"/><circle cx="10" cy="8" r="2"/></svg>指定</button>
+            <button id="refMove" aria-pressed="false" title="画像を移動"><svg viewBox="0 0 20 20"><path d="M1 10h18M10 1v18M4 7l-3 3 3 3m12-6 3 3-3 3M7 4l3-3 3 3M7 16l3 3 3-3"/></svg>移動</button>
+          </div>
+          <button id="refEye" aria-pressed="false" aria-label="印を隠す" title="印を隠す"><svg viewBox="0 0 20 20"><path d="M1 10Q10-2 19 10Q10 22 1 10Z"/><circle cx="10" cy="10" r="3"/></svg></button>
+          <div class="group">
+            <button id="refOut" aria-label="参照画像を縮小">−</button>
+            <button id="refFit" title="画像全体を表示">全体</button>
+            <button id="refIn" aria-label="参照画像を拡大">＋</button>
+          </div>
+        </div>
+      </div>
+      <div class="refDetails">
+        <div class="line refInfo"><span id="refName"></span><button id="overlayFull" title="画像全体をモデルに重ねて表示">画像を重ねる</button><button id="refDelete" title="この画像と登録箇所を削除">画像を削除</button></div>
+        <div class="line"><h2>登録箇所 <span id="refMarkCount"></span></h2><span id="refTip"></span></div>
+        <div id="refList" aria-label="登録箇所の一覧"></div>
+        <div id="refEdit" hidden>
+          <div class="line"><input id="refLabel" maxlength="52" aria-label="箇所の名前" placeholder="箇所の名前"><button id="refFocus">ここを拡大</button><button id="refRemove" title="選択中の箇所を削除">削除</button></div>
+          <textarea id="refNote" aria-label="参照箇所のメモ" maxlength="500" rows="2" placeholder="例　この輪郭の丸みを参考にする"></textarea>
+          <div class="refUse"><button id="overlayPart" title="選択した箇所だけをモデルに重ねる">ここを重ねる</button>
+            <button id="useReference" title="選んだ部分を切り抜いて依頼の下書きに追加">この箇所を AI 範囲の見本にする</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="refInfoBar"><span id="refMessage" role="status"></span><span id="refStorage">このブラウザに自動保存 ・ 添付は見本の切り抜きだけ</span></div>
+    <dialog id="refConfirm"><h2 id="refQuestion"></h2><p id="refExplain"></p>
+      <form method="dialog" class="actions"><button value="cancel" autofocus>キャンセル</button><button value="remove">削除する</button></form>
+    </dialog>
+  </section>
+  <aside id="inspector" data-page="edit" aria-label="編集とAI">
+    <nav id="inspectTabs" aria-label="パネル切り替え">
+      <button id="editTab" data-page="edit" aria-pressed="true">編集</button>
+      <button id="aiTab" data-page="ai" aria-pressed="false">AI<span id="aiBadge" hidden></span></button>
+      <button id="detailTab" data-page="detail" aria-pressed="false">詳細</button>
+      <button id="closeInspector" title="パネルを閉じる" aria-label="パネルを閉じる">×</button>
+    </nav>
+    <section class="editPane" id="toolInfo">
+      <div class="line"><h2 id="toolName">つかむ</h2><span id="toolSize"></span></div>
+      <p id="toolHelp"></p>
+    </section>
+    <section id="scopeInfo">
+      <div class="line"><h2 id="selectionTitle">選択範囲</h2><button id="clear" disabled>解除</button></div>
+      <div id="targetInfo" hidden>
+        <p id="targetHint"></p>
+        <div id="refAttachment" hidden>
+          <img id="cropPreview" alt="依頼に添える切り抜き">
+          <button id="overlayCrop">見本を重ねる</button>
+          <div><strong id="cropName"></strong><p id="cropNote"></p></div>
+        </div>
+        <div class="actions" id="targetActions">
+          <button id="pickReference">参照画像から見本を選ぶ</button>
+          <button id="detach" hidden>外す</button>
+        </div>
+        <p id="cropHint"></p>
+        <fieldset id="sendViews" hidden>
+          <legend>AI に添える固定視点</legend>
+          <div id="viewChoices"></div>
+          <p>選んだ視点だけ添付します（最大6件）。濃さ 0% の視点は画像を含みません。</p>
+        </fieldset>
+        <p id="attachedViews" hidden></p>
+      </div>
+      <div id="curveHint" hidden>
+        <p>白い点を動かすと部分調整、点を外してなぞると仕上がり線を描き直せます。</p>
+        <p>水色の線が目標です。強さで近づける割合、半径で周囲への広がりを調整します。</p>
+        <p>「角を丸める」で両端を保ちながら折れを緩めます。白い点を動かして微調整できます。丸みを 0% に戻すと元の線と比べられます。</p>
+        <p>灰色の点は固定中です。別のツールや AI への依頼は確定・キャンセル後に使えます。</p>
+      </div>
+      <div id="selectionInfo">
+        <p id="hint">曲面をクリックして範囲を選びます。</p>
+      </div>
+      <button class="editPane" id="requestShortcut">AI への依頼を開く <span>→</span></button>
+    </section>
+    <section class="editPane" id="maskManager">
+      <div class="line"><h2>保護マスク</h2><button id="newLayer">＋ 新規</button></div>
+      <div id="maskRows" role="group" aria-label="保護する範囲"></div>
+      <div class="actions" id="maskActions">
+        <button id="renameMask">名前を変更</button>
+        <button id="deleteMask">削除</button>
+      </div>
+      <p id="hiddenLayer" hidden></p>
+      <p>選んだマスクだけが手動編集と AI 案の両方で保護されます。</p>
+    </section>
+    <section class="detailPane">
+      <h2>モデル</h2>
+      <div id="modelName"></div><p id="modelStats"></p><p id="modelScale"></p>
+    </section>
+    <section class="detailPane">
+      <h2>選択頂点</h2>
+      <dl>
+        <div><dt>頂点 ID</dt><dd id="vertex">—</dd></div>
+        <div><dt class="x">X</dt><dd id="x">—</dd></div>
+        <div><dt class="y">Y</dt><dd id="y">—</dd></div>
+        <div><dt class="z">Z</dt><dd id="z">—</dd></div>
+      </dl>
+    </section>
+    <section class="detailPane">
+      <h2>表示の見方</h2>
+      <ul id="legend">
+        <li style="--swatch:#51bdb3">保護した面・固定した外周</li>
+        <li style="--swatch:#ffbd32">保護マスクのワイヤー</li>
+        <li style="--swatch:#378bff">AI に変更を依頼する範囲</li>
+        <li style="--swatch:#aca2e9">AI 案だけで保護する範囲</li>
+      </ul>
+    </section>
+    <section class="aiPane" id="requestPane">
+      <div class="line"><h2>AI への依頼</h2><span class="intent" id="intent">大まかな形</span></div>
+      <div class="line" id="lockActions">
+        <button id="protect" disabled>選択を保護</button>
+        <span id="locked">外周を固定</span><button id="unlock" hidden>解除</button>
+      </div>
+      <label id="wholeOption" class="scope"><input id="whole" type="checkbox">曲面全体を依頼する</label>
+      <div id="regionPanel" hidden>
+        <div id="regionList" role="group" aria-label="場所ごとの指示"></div>
+        <div class="line" id="regionHeader">
+          <label id="regionLabel" for="note"></label>
+          <button id="removeRegion" hidden>この場所を削除</button>
+        </div>
+      </div>
+      <textarea id="note" rows="2" maxlength="500" aria-label="依頼メモ" placeholder="例　丸みを残し、縁だけなだらかに"></textarea>
+      <div id="regionOptions" hidden>
+        <div class="line" id="regionActions">
+          <button id="captureRegion" title="現在の3D表示だけを撮影。参照画像や周囲の画面は含みません">スクショを添付</button>
+          <button id="addRegion">＋ 場所を追加</button>
+        </div>
+        <div id="regionShot" hidden>
+          <img id="shotPreview" alt="この場所に添付する3D表示">
+          <button id="clearShot">画像を外す</button>
+        </div>
+        <p id="regionStatus" role="status"></p>
+        <textarea id="commonNote" hidden rows="2" maxlength="500" aria-label="全体への指示" placeholder="全体への指示（任意）"></textarea>
+      </div>
+      <button class="primary" id="request" disabled>AI に渡す</button>
+      <p id="notice" role="status">依頼はこの PC に用意されます。AI は形状全体を参照でき、変更は指定範囲に限られます。</p>
+      <details id="briefPanel" hidden>
+        <summary>固定した依頼を確認</summary>
+        <div id="briefBody" aria-live="polite"></div>
+      </details>
+      <p id="changedNote" hidden>変更したメモや範囲を含めるには、もう一度「AI に渡す」を押してください。</p>
+      <div id="aiConnection" hidden>
+        <div id="aiQuick" hidden>
+          <button id="copyAiPrompt" aria-describedby="aiPromptHint">AI への依頼文をコピー</button>
+          <p id="aiPromptHint" role="status"></p>
+          <textarea id="aiPromptText" aria-label="比較案を依頼する文章" rows="5" readonly hidden></textarea>
+        </div>
+        <button id="copyAiUrl" aria-describedby="aiUrlHint">AI 接続URLをコピー</button>
+        <p id="aiUrlHint" role="status">同じ PC の AI に、このモデルの URL を渡します。次からは依頼を作って、同じチャットで「お願い」と伝えます。</p>
+        <textarea id="aiUrlText" aria-label="このモデルの AI 接続URL" rows="2" readonly hidden></textarea>
+      </div>
+      <button id="copyRequest" title="この依頼だけを指定する CLI 用の文章をコピー" hidden>依頼をコピー</button>
+      <textarea id="requestText" aria-label="チャットに貼り付ける依頼" rows="5" readonly hidden></textarea>
+    </section>
+    <section id="inbox" class="aiPane">
+      <div class="line"><h2>届いた案 <span id="count">0</span></h2><span id="arrival" role="status"></span></div>
+      <p id="empty">依頼後、PC で「依頼をコピー」を押し、連携する AI のチャットに貼り付けてください。</p>
+      <div id="review" hidden>
+        <select id="proposals" aria-label="比較する案"></select>
+        <p id="summary"></p>
+        <div id="blendControl" hidden>
+          <label for="blend">AI 案の反映率</label>
+          <input id="blend" type="range" min="0" max="100" value="100">
+          <output for="blend" id="blendValue">100%</output>
+        </div>
+        <p id="conflict" hidden>作業版が進んだため比較のみ可能です。現在の形で再依頼してください。</p>
+        <div class="actions">
+          <button id="compare">案を見る</button><button id="reject">却下</button><button class="primary" id="accept">採用</button>
+        </div>
+      </div>
+    </section>
+  </aside>
+</main>
+<dialog id="smoothDialog" aria-labelledby="smoothHeading">
+  <form method="dialog">
+    <div class="line"><h2 id="smoothHeading">ならすの設定</h2><button aria-label="設定を閉じる" class="smoothClose">×</button></div>
+    <p>「ならす」と、膨らます・へこます中の Shift 操作に使います。</p>
+    <div class="smoothChoices" role="radiogroup" aria-label="ならし方">
+      <label><input type="radio" name="smoothing" value="normal" checked><span><strong>通常</strong>周囲になじませる</span></label>
+      <label><input type="radio" name="smoothing" value="surface"><span><strong>丸みを保つ</strong>曲面の凹凸を抑える</span></label>
+      <label><input type="radio" name="smoothing" value="flatten"><span><strong>平らにする</strong>近くの面にそろえる</span></label>
+      <label><input type="radio" name="smoothing" value="relax"><span><strong>頂点を整える</strong>面に沿って動かす</span></label>
+    </div>
+    <p id="smoothLegacy" hidden>起動中の旧版では通常のみ使えます。ほかの方法は次回のサーバー起動から使えます。</p>
+    <div class="smoothLevel"><label for="smoothPower">強さ</label><input id="smoothPower" type="range" min="1" max="100" value="65"><output id="smoothPercent" for="smoothPower">65%</output></div>
+    <p>半径は共通です。ここで強さを変えても、ほかのツールの強さは変わりません。</p>
+    <div class="line"><button type="button" id="smoothReset">初期値に戻す</button><button class="primary" id="smoothDone">完了</button></div>
+  </form>
+</dialog>
+<dialog id="devices" aria-labelledby="devicesTitle">
+  <div class="line"><h2 id="devicesTitle">スマホ・タブレットと連携</h2><button id="closeDevices" aria-label="閉じる">×</button></div>
+  <div id="deviceSetup">
+    <p>同じ家庭内ネットワークの端末 1 台で、このモデルを一緒に編集できます。</p>
+    <div class="deviceCard"><strong id="shareName"></strong><span>確定した形状・マスク・履歴・AI 案を共有</span></div>
+    <p>視点や参照画像の一覧は端末ごとです。保存と書き出しは PC で行います。</p>
+    <label for="network">PC の接続先</label><select id="network"></select>
+    <p class="caution">通信は暗号化されません。信頼できるネットワークでのみ開始してください。</p>
+    <button class="primary" id="startDevice">共有を開始して QR を表示</button>
+  </div>
+  <div id="deviceLive" hidden>
+    <div class="deviceCard"><strong id="sharedName"></strong><span id="deviceState" role="status"></span></div>
+    <div id="scanDevice">
+      <img id="deviceQr" alt="端末のカメラで読み取る接続用 QR コード" width="200" height="200">
+      <p>同じ Wi-Fi の端末で QR を読み取ってください。手動で接続する場合は、下のアドレスを開いてコードを入力します。</p>
+      <div class="deviceCard manual"><span id="deviceUrl"></span><strong id="deviceCode"></strong></div>
+    </div>
+    <p id="deviceLimit"></p>
+    <button id="stopDevice">共有を終了</button>
+  </div>
+  <p id="deviceError" class="caution" role="alert"></p>
+</dialog>
+<dialog id="joinDevice" aria-labelledby="joinTitle">
+  <h2 id="joinTitle">PetitMesh に接続</h2>
+  <form id="joinForm">
+    <p>PC の「端末連携」に表示された 8 桁のコードを入力してください。</p>
+    <input id="joinCode" aria-label="接続コード" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="00000000" required>
+    <button id="joinSubmit" class="primary">接続する</button>
+  </form>
+  <p id="joinMessage" class="caution" role="status"></p>
+</dialog>
+<dialog id="modelDialog" aria-label="3D モデル">
+  <div class="line"><h2>3D モデル</h2><button id="closeModel" aria-label="閉じる">×</button></div>
+  <div class="modelCurrent"><strong id="modelName"></strong><div id="modelDetails"></div></div>
+  <div class="group" id="modelTabs">
+    <button id="readTab" aria-pressed="true">読み込み</button>
+    <button id="writeTab" aria-pressed="false">書き出し</button>
+    <button id="switchTab" aria-pressed="false">切り替え</button>
+  </div>
+  <div id="importTools">
+    <input id="meshFile" type="file" accept=".obj,.glb,.stl" hidden>
+    <button id="pickMesh"><svg viewBox="0 0 24 24"><path d="M3 15v5h18v-5M12 16V3M6 9l6-6 6 6"/></svg>
+      <strong id="fileLabel">ファイルを選択、またはここにドロップ</strong>
+      <span>OBJ ・ STL ・ GLB　最大 24 MiB</span>
+    </button>
+    <div class="modelOptions">
+      <label>単位<select id="importUnit"><option value="mm">mm</option><option value="cm">cm</option><option value="m">m</option></select></label>
+      <label>上方向<select id="importUp"><option>Y</option><option>Z</option></select></label>
+    </div>
+    <label class="scope"><input id="importLock" type="checkbox">開いたメッシュの外周を固定する</label>
+    <p>静止形状のみ。骨・アニメーション・モーフ付き GLB は対象外です。材質やテクスチャは表示しません。</p>
+    <button id="importMesh" class="primary" disabled>読み込んで編集</button>
+  </div>
+  <div id="exportTools" hidden>
+    <div class="modelOptions">
+      <label>形式<select id="exportType"><option value="obj">OBJ</option><option value="stl">STL</option><option value="glb">GLB</option></select></label>
+      <label>単位<select id="exportUnit"><option value="mm">mm</option><option value="cm">cm</option><option value="m">m</option></select></label>
+      <label>上方向<select id="exportUp"><option>Y</option><option>Z</option></select></label>
+    </div>
+    <p id="exportHint"></p>
+    <p>「作業中」の確定形状を書き出します。未採用の案、マスク、参照画像は含みません。</p>
+    <button id="exportMesh" class="primary">ファイルを書き出す</button>
+  </div>
+  <div id="switchTools" hidden>
+    <select id="modelList" aria-label="開いているモデル" size="5"></select>
+    <button id="switchMesh" class="primary">選んだモデルを開く</button>
+  </div>
+  <p id="switchHint">形状と履歴はサーバー停止まで「切り替え」で戻せます。視点や依頼の下書きも残すには、先に「保存・復元」で保存してください。</p>
+  <p id="modelMessage" role="status"></p>
+</dialog>
+<dialog id="maskDialog" aria-labelledby="maskHeading">
+  <form id="maskForm">
+    <h2 id="maskHeading"></h2>
+    <p id="maskInfo"></p>
+    <input id="maskName" aria-label="マスク名" placeholder="例　外側用" maxlength="40" autocomplete="off" required>
+    <div class="actions">
+      <button type="button" id="maskCancel">キャンセル</button>
+      <button class="primary" id="maskConfirm"></button>
+    </div>
+  </form>
+</dialog>
+<dialog id="projects">
+  <div class="line"><h2>プロジェクト</h2><button id="projectClose" aria-label="閉じる">×</button></div>
+  <p>確定した作業形状、マスク、参照画像、登録箇所、固定視点をこの PC に保存します。履歴と未採用の案は含みません。</p>
+  <div class="actions"><input id="projectTitle" maxlength="80" aria-label="保存名" placeholder="保存名"><button id="saveProject" class="primary">新しく保存</button></div>
+  <p id="projectStatus" role="status"></p>
+  <label for="projectList">保存した作業</label>
+  <select id="projectList" size="4"></select>
+  <p id="projectDetail"></p>
+  <button id="loadProject">選んだ作業を復元</button>
+  <p>復元すると今の作業と視点を置き換えます。Undo で戻せるのは形状とマスクです。</p>
+</dialog>
+</body>
+</html>

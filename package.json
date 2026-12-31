@@ -1,0 +1,25 @@
+{
+  "name": "petitmesh-local",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "Local workspace for collaborative mesh editing with an external AI",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server/start.mjs",
+    "scene": "node ai/cli.mjs get_scene",
+    "test": "node --test tests/server.test.mjs tests/models.test.mjs tests/devices.test.mjs tests/ai.test.mjs",
+    "test:browser": "node --test --test-concurrency=1 tests/browser.test.mjs tests/touch.test.mjs"
+  },
+  "dependencies": {
+    "qrcode-generator": "1.4.4",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "jsqr": "1.4.0",
+    "playwright-core": "1.56.1"
+  }
+}

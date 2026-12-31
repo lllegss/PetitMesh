@@ -1,0 +1,4 @@
+interface:
+  display_name: "PetitMesh"
+  short_description: "開いているモデルの依頼を確認して、範囲内の編集案を返します"
+  default_prompt: "$mesh-studio で指定した依頼を確認し、比較できる編集案を作ってください。"
