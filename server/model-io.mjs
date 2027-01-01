@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto';
 import {Matrix4, Quaternion, ShapeUtils, Vector2, Vector3} from 'three';
 import {ApiError} from './workspace.mjs';
 
-const maxVertices=120000, maxFaces=240000;
+const maxVertices=500000, maxFaces=1000000;
 const units={mm:1,cm:10,m:1000};
 const check=(ok,msg='invalid_model')=>{ if (!ok) throw new ApiError(msg); };
 const finite=v=>v.length===3 && v.every(x=>Number.isFinite(x)&&Math.abs(x)<=1e9);
@@ -168,7 +168,7 @@ export function importMesh(input) {
   check(['obj','stl','glb'].includes(format),'unsupported_format');
   check(typeof unit==='string' && Object.hasOwn(units,unit) && ['Y','Z'].includes(up) && typeof lockBoundary==='boolean');
   check(format!=='glb' || (unit==='m' && up==='Y'));
-  check(typeof data==='string' && data.length>0 && data.length<=32*1024*1024,'model_limit');
+  check(typeof data==='string' && data.length>0 && data.length<=64*1024*1024,'model_limit');
   const bytes=Buffer.from(data,'base64');
   check(bytes.toString('base64')===data);
   const out=builder();

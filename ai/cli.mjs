@@ -25,15 +25,6 @@ async function api(path, body, host = origin) {
   return data;
 }
 
-// Old in-memory sessions enforce the same boundary by protecting its complement.
-async function resolveRequest(request) {
-  if (origin === 'http://127.0.0.1:9343' && request.painted === undefined && request.whole && request.note === '[mesh-studio:paint]') {
-    const host = 'http://127.0.0.1:9344';
-    return { request:await api('requests/' + request.requestId, null, host), host };
-  }
-  return { request, host:origin };
-}
-
 async function exportReference(request, host, image, suffix = '') {
   const { requestId, reference } = request;
   if (!reference || !/^req-[a-f0-9-]{36}$/.test(requestId)) throw new Error('見本が添付されていない依頼です。');
@@ -108,8 +99,8 @@ async function execute() {
     }
     case 'get_request':
     case 'get_reference': {
-      const { request, host } = await resolveRequest(await api(id ? 'requests/' + id : 'requests'));
-      return command === 'get_reference' ? exportReference(request, host) : request;
+      const request = await api(id ? 'requests/' + id : 'requests');
+      return command === 'get_reference' ? exportReference(request, origin) : request;
     }
     case 'get_brief':
     case 'get_snapshot':
@@ -122,7 +113,6 @@ async function execute() {
       }
       const snapshotId = id ?? (await api('requests')).snapshotId;
       const snapshot = await api('snapshots/' + snapshotId);
-      snapshot.request = (await resolveRequest(snapshot.request)).request;
       if (command==='get_brief') return requestBrief(snapshot);
       if (command === 'get_snapshot') return snapshot;
       const deltasMm = runPython('core/smooth.py', JSON.stringify(snapshot));

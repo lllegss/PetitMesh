@@ -5,6 +5,15 @@ import { beginStroke, flowBrushes, fitLine } from '/brush.mjs';
 
 const $ = id => document.getElementById(id);
 
+function triples(rows,Type=Float32Array) {
+  const data=new Type(rows.length*3);
+  for (let i=0;i<rows.length;i++) {
+    const p=rows[i];
+    data[i*3]=p[0]; data[i*3+1]=p[1]; data[i*3+2]=p[2];
+  }
+  return data;
+}
+
 // Relax the bend toward the chord. Weight by adjacent lengths so unevenly
 // spaced points on an already straight segment don't slide along it.
 function roundCorners(path, amount, passes, fixed) {
@@ -249,7 +258,7 @@ function displaySettings({scene,renderer,surface,wire,grid,marker,light,colors,c
     heatVersion=version;
     if (reference!==ref) {
       const source=new T.BufferGeometry();
-      source.setAttribute('position',new T.Float32BufferAttribute(ref.flat(),3));
+      source.setAttribute('position',new T.BufferAttribute(triples(ref),3));
       source.setIndex(geometry.index);
       source.computeVertexNormals();
       normals=source.attributes.normal.array;
@@ -378,7 +387,7 @@ function displaySettings({scene,renderer,surface,wire,grid,marker,light,colors,c
     const height=T.MathUtils.degToRad(value('lightHeight'));
     light.position.setFromSphericalCoords(1,Math.PI/2-height,rotate);
     if (sliced) {
-      bounds??=new T.Box3().setFromBufferAttribute(new T.Float32BufferAttribute(base.flat(),3));
+      bounds??=new T.Box3().setFromBufferAttribute(new T.BufferAttribute(triples(base),3));
       const normal=check('flipCut')?1:-1;
       plane.normal.set(0,0,0)[axis]=normal;
       plane.constant=-normal*T.MathUtils.lerp(bounds.min[axis],bounds.max[axis],value('slicePosition')/100);
@@ -467,7 +476,7 @@ function displaySettings({scene,renderer,surface,wire,grid,marker,light,colors,c
       (hiddenRevision!==undefined && id!=null && !shown[id])};
 }
 
-export function createViewer({ positionsMm, triangles, model }, graph, onSelect, onStroke, onDraftChange, onTarget) {
+export function createViewer({ positionsMm, triangles, model }, graph, onSelect, onStroke, onDraftChange, onTarget, editGeometry) {
   const canvas = $('model');
   const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -489,9 +498,11 @@ export function createViewer({ positionsMm, triangles, model }, graph, onSelect,
   controls.saveState();
 
   const geometry = new T.BufferGeometry();
-  geometry.setAttribute('position', new T.Float32BufferAttribute(positionsMm.flat(), 3));
-  geometry.setIndex(triangles.flat());
+  geometry.setAttribute('position', new T.BufferAttribute(triples(positionsMm),3));
+  geometry.setIndex(new T.BufferAttribute(triples(triangles,positionsMm.length>65535 ? Uint32Array : Uint16Array),1));
   geometry.computeVertexNormals();
+  geometry.computeBoundingSphere();
+  const accelerated=editGeometry?.(geometry,graph);
   const surface = new T.Mesh(geometry, new T.MeshStandardMaterial({
     vertexColors: true, side: T.DoubleSide, roughness: .7, polygonOffset: true,
     polygonOffsetFactor: 1, polygonOffsetUnits: 1
@@ -596,9 +607,20 @@ export function createViewer({ positionsMm, triangles, model }, graph, onSelect,
   const clay = new T.Color(0xebb48e), highlight = new T.Color(0xff863c), fixed = new T.Color(0x51bdb3);
   const color = new T.Color();
   const blue = new T.Color(0x378bff);
+  let previousPaint;
   function paint(weights, protectedIds, mask = config.mask, target = config.target ?? config.reviewTarget, others = config.otherRegions) {
     paintedMask=protectedIds ? mask : null;
-    for (let id = 0; id < colors.count; ++id) {
+    // Restore the old highlight as well as drawing the new one. Use a full
+    // pass for dense selections instead of building a mesh-sized Set.
+    const sets=[weights,protectedIds,paintedMask,target,others].filter(Boolean);
+    const sparse=sets.reduce((n,s)=>n+s.size,0)<colors.count/4;
+    const active=sparse ? new Set() : null;
+    if (active) for (const group of sets) for (const i of group.keys()) active.add(i);
+    const ids=active && previousPaint;
+    if (ids) for (const i of active) ids.add(i);
+    previousPaint=active;
+    let lo=colors.count,hi=-1;
+    for (const id of ids ?? positionsMm.keys()) {
       color.copy(clay);
       if (target?.has(id)) color.copy(blue);
       else if (others?.has(id)) color.setHex(0x899ec8);
@@ -608,18 +630,24 @@ export function createViewer({ positionsMm, triangles, model }, graph, onSelect,
         else if (config.aiLocks.has(id)) color.setHex(0xaca2e9);
       } else if (protectedIds && mask.has(id)) color.copy(fixed);
       colors.setXYZ(id, color.r, color.g, color.b);
+      lo=Math.min(lo,id); hi=Math.max(hi,id);
     }
-    colors.needsUpdate = true;
+    if (hi<0) return;
+    if (accelerated) accelerated.upload(colors,lo,hi);
+    else colors.needsUpdate = true;
   }
-  function shape(points) {
+  function shape(points,ids) {
     currentPoints=points;
+    if (accelerated) return accelerated.update(points,ids);
     const position = geometry.attributes.position;
     points.forEach(([x,y,z], i) => position.setXYZ(i,x,y,z));
     position.needsUpdate = true;
     geometry.computeVertexNormals();
     geometry.computeBoundingSphere();
   }
-  let config, drag, start, hover, displayed, draft;
+  // Keep the committed basis separate from a transient stroke or curve.
+  // Cancellation and a smaller curve radius must undo old preview vertices.
+  let config, drag, start, hover, displayed=positionsMm, draft, previewIds;
   function show(next = config) {
     if (draft && next.editRevision !== config.editRevision) {
       draft = null;
@@ -640,7 +668,13 @@ export function createViewer({ positionsMm, triangles, model }, graph, onSelect,
     marker.visible = !guiding && selected != null;
     if (marker.visible) marker.position.fromArray(points[selected]);
     if (draft) return previewCurve();
-    if (points !== displayed) shape(points);
+    if (points!==displayed || previewIds) {
+      const ids=points===displayed ? previewIds
+        : config.patch?.base===displayed ? new Set(config.patch.ids) : null;
+      if (ids && previewIds && ids!==previewIds) for (const i of previewIds) ids.add(i);
+      shape(points,ids);
+      previewIds=null;
+    }
     displayed = points;
     canvas.style.cursor = editable ? (mode === 'grab' ? 'grab' : 'crosshair') : 'move';
     draw();
@@ -653,7 +687,8 @@ export function createViewer({ positionsMm, triangles, model }, graph, onSelect,
       x: 2 * (e.clientX - box.left) / box.width - 1,
       y: 1 - 2 * (e.clientY - box.top) / box.height
     }, camera);
-    const hit = ray.intersectObject(surface).find(h=>display.visible(h.point));
+    const hit = accelerated ? accelerated.pick(ray.ray,display.visible,config.hideMask)
+      : ray.intersectObject(surface).find(h=>display.visible(h.point));
     if (!hit) return null;
     const { a, b, c } = hit.face;
     const distance = i => new T.Vector3().fromBufferAttribute(geometry.attributes.position, i).distanceToSquared(hit.point);
@@ -780,8 +815,11 @@ export function createViewer({ positionsMm, triangles, model }, graph, onSelect,
   }
   function previewCurve() {
     const result = draft.evaluate(config,graph);
-    shape(result.points);
-    displayed = null;
+    const ids=new Set(result.weights.keys());
+    if (previewIds) for (const i of ids) previewIds.add(i);
+    shape(result.points,displayed===config.points ? previewIds ?? ids : null);
+    displayed=config.points;
+    previewIds=ids;
     $('applyCurve').disabled = !result.changed;
     $('curveStep').textContent = drag?.path ? tr('仕上がり線を描画中')
       : result.changed ? tr('目標まで ')+Math.round(config.strength*100)+'%' : tr('白い点を動かす・線を描き直す');
@@ -968,12 +1006,14 @@ export function createViewer({ positionsMm, triangles, model }, graph, onSelect,
   function showStroke(delta) {
     const {action,opts,id} = drag;
     const result = action.preview(delta);
-    if (!['mask','erase'].includes(opts.brush)) {
-      shape(result.points);
-      displayed = null;
+    const masking=opts.brush==='mask'||opts.brush==='erase';
+    if (!masking) {
+      shape(result.points,action.weights);
+      previewIds=action.affected;
     }
     if (config.target) paint(null, config.locked, config.mask, result.mask);
-    else paint(delta ? action.weights : null, config.locked, result.mask);
+    else if (masking || !drag.painted) paint(delta ? action.weights : null, config.locked, result.mask);
+    drag.painted=true;
     marker.visible = Boolean(delta);
     if (marker.visible) marker.position.fromArray(result.points[id]);
     draw();

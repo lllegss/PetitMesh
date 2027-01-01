@@ -15,6 +15,8 @@ npm start
 
 Open the local URL printed in the terminal. Leave the server running while you work. Windows is the primary tested platform. The terminal entry point is available on macOS and Linux.
 
+The console and desktop editor show the running port. You can minimize the console. Save your work before stopping the server with Ctrl+C. Run `node server/start.mjs --status` to check the local server without starting it. The default address is http://127.0.0.1:9343/. Save your work and close older versions before starting an update.
+
 The editor starts in Japanese for Japanese browsers and English otherwise. Use **EN** or **JA** in the header to switch. Each browser remembers the setting for that address. Switching reloads the page. Finish any curve and save your project before switching to keep draft notes, reference alignment and views.
 
 ## Try it in one minute
@@ -23,7 +25,7 @@ Click **?** in the header for shortcuts, brushes, shaping, AI requests and devic
 
 1. Use **Grab** to drag the sample surface. Hold Shift to lock horizontal or vertical movement. Drag the background to orbit and scroll to zoom.
 2. Toggle **Solid** and **Wire** above the viewport. Enable both to draw edges over the surface. Open **Settings** for lighting, sections, silhouettes and displacement.
-3. Drag in an OBJ, STL or uncompressed triangle GLB. Check the units and up axis. Use a static mesh without rigs, animation or morph targets.
+3. Drag in an OBJ, STL or uncompressed triangle GLB. Check the units and up axis. Use a static mesh without rigs, animation or morph targets. Import limits are 48 MiB, 500,000 vertices and 1,000,000 triangles. For fine edits on large models, try a small brush in Solid view. Sections, displacement and AI comparisons require more resources.
 4. Open **Projects** and choose **Save new**. Projects are stored under `projects/` on this computer. **Model → Export** writes the working mesh. Keep your source files. Unsaved work, undo history, requests and pending proposals expire when the server stops.
 
 ## Shape and smooth

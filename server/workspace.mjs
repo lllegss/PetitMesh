@@ -90,6 +90,8 @@ export function workspace({ ref, summary, mesh }, resume) {
   graph.mirror = mirrorMap(mesh.positionsMm,mesh.model);
   const requests = new Map(), proposals = new Map(), crops = new Map(), viewImages = new Map();
   const undo = [], redo = [];
+  const syncId=randomUUID();
+  let lastChange;
   let latest = null, vertexId = null, revision = 0;
   let points = mesh.positionsMm;
   let masks=readMasks(resume ?? {});
@@ -123,6 +125,18 @@ export function workspace({ ref, summary, mesh }, resume) {
   // Send only the active vertices with each stroke. Inactive sets stay on the server.
   const state = () => ({ ...scene(), editRevision, positionsMm:points, maskIds:[...currentMask()],
     activeMask:masks.active, maskList:masks.slots.map(({id,name,ids})=>({id,name,count:ids.size})) });
+  // Only a client with the exact predecessor in this session can apply a
+  // patch. A missed revision, a restart or a large edit gets a full state.
+  function forClient(value,from) {
+    if (!from || value?.positionsMm!==points || !value.maskList) return value;
+    const {positionsMm,...rest}=value;
+    rest.syncId=syncId;
+    if (from==='base' && points===mesh.positionsMm) return {...rest,from,moved:[]};
+    if (from===syncId+'.'+revision) return {...rest,from,moved:[]};
+    if (!lastChange?.ids || from!==syncId+'.'+(revision-1)) return {...rest,positionsMm};
+    if (lastChange.sameMask) delete rest.maskIds;
+    return {...rest,from,moved:lastChange.ids.map(i=>[i,...positionsMm[i]])};
+  }
   function savedState() {
     const {sceneId,baseId,revision,positionsMm,selection,maskIds,activeMask}=state();
     return {sceneId,baseId,revision,positionsMm,selection,maskIds,activeMask,
@@ -161,15 +175,21 @@ export function workspace({ ref, summary, mesh }, resume) {
     return region(graph, points, id, radius);
   }
 
-  // Every shape is immutable. Snapshots and the undo stack can share its arrays.
-  function commit(next, nextMasks = masks, baseline = manualBase) {
-    undo.push({ points, masks, manualBase });
-    redo.length = 0;
-    return advance(next,nextMasks,baseline);
+  // Keep only the rows that will need replacing on undo. Dense edits and
+  // restores can share the immutable full array more cheaply.
+  function history(ids) {
+    return {ids,rows:ids ? ids.map(i=>points[i]) : points,masks,manualBase};
   }
-  function advance(next,nextMasks,baseline) {
+  function commit(next, nextMasks = masks, baseline = manualBase, affected) {
+    const ids=next===points ? [] : affected && affected.size<=points.length/3 ? [...affected.keys()] : null;
+    undo.push(history(ids));
+    redo.length = 0;
+    return advance(next,nextMasks,baseline,ids);
+  }
+  function advance(next,nextMasks,baseline,ids) {
+    lastChange={ids,sameMask:currentMask()===nextMasks.slots[nextMasks.active].ids};
     revision++;
-    if (points!==next || currentMask()!==nextMasks.slots[nextMasks.active].ids) editRevision=revision;
+    if (points!==next || !lastChange.sameMask) editRevision=revision;
     points = next;
     masks = nextMasks;
     manualBase = baseline;
@@ -208,9 +228,11 @@ export function workspace({ ref, summary, mesh }, resume) {
 
   function travel(from, to, code) {
     check(from.length, code, 409);
-    to.push({ points, masks, manualBase });
-    const previous=from.pop();
-    return advance(previous.points,previous.masks,previous.manualBase);
+    const {ids,rows,masks,manualBase}=from.pop();
+    to.push(history(ids));
+    const next=!ids ? rows : ids.length ? points.slice() : points;
+    ids?.forEach((id,k)=>{ next[id]=rows[k]; });
+    return advance(next,masks,manualBase,ids);
   }
 
   function stroke(input) {
@@ -233,7 +255,7 @@ export function workspace({ ref, summary, mesh }, resume) {
         deltasMm.every(d=>vector(d,3) && Math.hypot(...d)<=100), 'invalid_delta');
       const result = fitLine(graph,points,mask,{centers,deltasMm,strength,mirror,radiusMm});
       vertexId = centers.at(-1);
-      return result.changed ? commit(result.points) : state();
+      return result.changed ? commit(result.points,masks,manualBase,result.weights) : state();
     }
     if (brush === 'grab') {
       check(centers.length === 1 && !graph.boundary.has(centers[0]) && !mask.has(centers[0]), 'protected_vertex');
@@ -251,7 +273,7 @@ export function workspace({ ref, summary, mesh }, resume) {
     const next = action.preview(deltaMm);
     vertexId = centers.at(-1);
     if (!action.changed()) return state();
-    return brush==='mask'||brush==='erase' ? replaceMask(next.points,next.mask) : commit(next.points);
+    return brush==='mask'||brush==='erase' ? replaceMask(next.points,next.mask) : commit(next.points,masks,manualBase,action.affected);
   }
 
   function createRequest(input) {
@@ -437,5 +459,5 @@ export function workspace({ ref, summary, mesh }, resume) {
     vertexId = saved.selection?.vertexId ?? null;
     return commit(saved.positionsMm,restoredMasks,{since:'restore',points:saved.positionsMm});
   }
-  return { read, write, restore, savedState };
+  return { read, write, restore, savedState, forClient, syncId };
 }

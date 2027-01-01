@@ -39,7 +39,7 @@ const messages = {
   invalid_scale:tr('寸法を確認できません。単位や形状を確認してください。'),
   animated_model:tr('骨・アニメーション付きのファイルです。Blenderで静止形状を書き出してください。'),
   unsupported_glb:tr('圧縮・モーフ・三角形以外を含む GLB には対応していません。'),
-  model_limit:tr('24 MiB、12万頂点、24万三角形以内のモデルを選んでください。'),
+  model_limit:tr('48 MiB、50万頂点、100万三角形以内のモデルを選んでください。'),
   missing_model:tr('この作業は終了しました。トップ画面の「保存・復元」から開き直してください。'),
   invalid_delta: tr('移動量を小さくしてください。'),
   already_decided: tr('この案はすでに処理されました。'),
@@ -49,11 +49,11 @@ const query = new URLSearchParams(location.search);
 const modelKey = query.get('model') ?? '';
 const mobile=query.has('join');
 let token;
-async function api(resource, data, origin = '') {
-  const prefix = modelKey && !origin ? 'models/'+modelKey+'/' : '';
-  const response = await fetch(origin + '/api/v1/' + prefix + resource, {
+async function api(resource, data, from) {
+  const prefix = modelKey ? 'models/'+modelKey+'/' : '';
+  const response = await fetch('/api/v1/' + prefix + resource, {
     redirect:'error', signal:mobile ? AbortSignal.timeout(20000) : undefined,
-    headers:{...(resource.startsWith('ai-prompt/') && {'Accept-Language':language}),...(data && {'Content-Type':'application/json'}),...(token && !origin && {Authorization:'Bearer '+token})},
+    headers:{...(from && {'X-Mesh-From':from}),...(resource.startsWith('ai-prompt/') && {'Accept-Language':language}),...(data && {'Content-Type':'application/json'}),...(token && {Authorization:'Bearer '+token})},
     ...(data && {
       method: resource === 'selection' ? 'PUT' : 'POST',
       body: JSON.stringify(data)
@@ -71,7 +71,8 @@ async function init() {
     const {joinDevice}=await import('/devices.mjs');
     token=await joinDevice();
   }
-  const [base, initial] = await Promise.all([api('base'), api('workspace')]);
+  const [base, initial] = await Promise.all([api('base'), api('workspace',null,'base')]);
+  if (initial.from==='base') initial.positionsMm=base.positionsMm;
   if (!initial.maskIds) {
     $('failure').hidden = false;
     $('status').textContent = tr('旧版');
@@ -82,6 +83,8 @@ async function init() {
     $('failure').append(link);
     return;
   }
+  // A running older server may already be serving the new editor files.
+  const geometryModule=initial.syncId && import('/geometry.mjs');
   const graph = topology(base.triangles, base.positionsMm.length,base.model);
   $('meshCounts').textContent = $('detailCounts').textContent =
     initial.vertexCount.toLocaleString(language) + tr(' 頂点　 /　') + initial.triangleCount.toLocaleString(language) + tr(' 面　 /　mm');
@@ -132,8 +135,6 @@ async function init() {
     changedRegion();
     render();
   }
-  // Only the original, still-running 9343 session needs the temporary adapter.
-  const adapter = !initial.paintRequests && location.port === '9343' ? 'http://127.0.0.1:9344' : '';
   let mirror = false, erase = false, whole = false, hideMask = false;
   let lastMaskList, lastActiveMask=initial.activeMask;
   const maskSelect=$('maskSelect'), maskDialog=$('maskDialog'), maskName=$('maskName');
@@ -181,7 +182,7 @@ async function init() {
   const viewer = createViewer(base, graph,
     vertexId => act(async () => Object.assign(state, await write('selection', { vertexId }))),
     input => act(async () => { state = await write('stroke', input); }),
-    buttons, changeTarget
+    buttons, changeTarget, (await geometryModule)?.editGeometry
   );
   const references = setupReferences(initial.baseId, main, panel, narrow, attachReference, viewer.overlay);
   for (const button of [$('pinView'),$('showPins'),$('alignImage'),$('undoPins')]) {
@@ -220,9 +221,29 @@ async function init() {
   const selected = () => state.selection?.vertexId;
   const weights = () => state.selection ? region(graph, state.positionsMm, selected(), radius()) : null;
   const offer = () => offers.find(item => item.proposalId === chosen);
-  function write(path, data, origin = '') {
+  async function update(path,data) {
+    const previous=state;
+    const from=previous.syncId && previous.syncId+'.'+previous.revision;
+    const result=await api(path,data,from);
+    if (!result.moved) return result;
+    if (!from || result.from!==from || result.syncId!==previous.syncId ||
+        result.baseId!==previous.baseId || result.sceneId!==previous.sceneId ||
+        (result.revision!==previous.revision+1 && !(result.revision===previous.revision && !result.moved.length)))
+      return api('workspace',null,'base').then(s=>s.from==='base' ? {...s,positionsMm:base.positionsMm} : s);
+    const {moved,...next}=result;
+    const before=previous.positionsMm;
+    next.positionsMm=moved.length ? before.slice() : before;
+    next.maskIds??=previous.maskIds;
+    next.patch={base:before,ids:moved.map(([id,x,y,z])=>{
+      next.positionsMm[id]=[x,y,z];
+      return id;
+    })};
+    return next;
+  }
+  function write(path, data) {
     const { sceneId, baseId, revision } = state;
-    return api(path, { sceneId, baseId, revision, ...data }, origin);
+    const input={sceneId,baseId,revision,...data};
+    return update(path,input);
   }
 
   function editableTarget(ids,mask=new Set(state.maskIds)) {
@@ -624,7 +645,7 @@ async function init() {
       hideMask:editing && hideMask?.ids,
       reference:view==='proposal' ? detail.positionsMm : base.positionsMm,
       target: painting ? visibleTarget : null, editRevision:editRevision(),
-      points, weights: editing ? area : null, locked: editing ? locked : null,
+      points, patch:editing && state.patch, weights: editing ? area : null, locked: editing ? locked : null,
       selected: editing ? selected() : null, radius: radius(), editable: editing && !busy,
       smoothMode:choice.value, smoothStrength:smoothPower.valueAsNumber/100,
       mode, mirror, erase, revision:state.revision, advanced: !!state.flow, aiLocks: protectedForAI, strength: Number($('strength').value)/100, mask
@@ -644,7 +665,7 @@ async function init() {
     } catch (error) {
       $('failure').hidden = false;
       $('failure').textContent = error.message;
-      try { state = await api('workspace'); } catch { connection(false); }
+      try { state = await update('workspace'); } catch { connection(false); }
     } finally {
       busy = false;
       render();
@@ -652,7 +673,9 @@ async function init() {
   }
 
   function connection(ok) {
-    $('status').textContent = ok ? (mobile?tr('PC 接続中'):tr('ローカル接続')) : tr('再接続中');
+    const text=ok ? (mobile ? tr('PC 接続中') : tr('起動中')+' '+location.port) : tr('再接続中');
+    if ($('status').textContent!==text) $('status').textContent=text;
+    if (!mobile) $('status').title=text+'  '+location.origin;
     $('status').classList.toggle('online', ok);
     if (mobile) {
       $('status').title=$('status').textContent;
@@ -688,7 +711,7 @@ async function init() {
   }
   let legacyRequestInfo;
   async function statusUpdate() {
-    const data=await api('proposals');
+    const data=await api('proposals',null,state.syncId && state.syncId+'.'+state.revision);
     if ('currentRequest' in data) return data;
     // Previous servers did not distinguish a historical request from a live one.
     if (!mobile && initial.modelIO && !('latestRequestId' in data))
@@ -711,8 +734,8 @@ async function init() {
     try {
       const data = await statusUpdate();
       if (seq !== lastPoll) return;
-      if (!busy && !viewer.isDragging() && data.revision !== state.revision) {
-        const current = await api('workspace');
+      if (!busy && !viewer.isDragging() && (data.revision !== state.revision || (data.syncId && data.syncId!==state.syncId))) {
+        const current = await update('workspace');
         if (busy || viewer.isDragging() || seq !== lastPoll) return;
         if (current.revision!==data.revision) return;
         state = current;
@@ -735,9 +758,7 @@ async function init() {
       if (['snapshot','proposal'].includes(next)) {
         if (detail?.proposalId !== chosen) {
           const data = await api('proposals/' + chosen);
-          const legacy = adapter && data.request.note === '[mesh-studio:paint]' && data.request.whole;
-          if (legacy) data.request = await api('requests/' + data.requestId, null, adapter);
-          if (data.request.reference) data.jpeg = (await api('references/' + data.requestId, null, legacy ? adapter : '')).jpeg;
+          if (data.request.reference) data.jpeg = (await api('references/' + data.requestId)).jpeg;
           detail = data;
           reviewIndex=-1;
           $('blend').value = 100;
@@ -906,7 +927,7 @@ async function init() {
   let copiedTarget=null, copiedRevision, checkingCopy=false;
   function clearBrief() {
     $('briefPanel').open=false;
-    $('briefPanel').hidden=mobile || !copiedTarget || !!adapter;
+    $('briefPanel').hidden=mobile || !copiedTarget;
     $('briefBody').replaceChildren();
     $('changedNote').hidden=true;
   }
@@ -1121,7 +1142,7 @@ async function init() {
     const scope=separate ? {regions:regions.map((r,i)=>({
       vertexIds:[...visibleRegions[i]],note:r.note.trim(),...(r.shot && {screenshot:r.shot})
     }))} : painting ? {paintedVertexIds:[...visibleTarget]} : {vertexId:selected(),radiusMm:radius(),whole};
-    if (painting && !state.paintRequests && !adapter) throw new Error(tr('AI 範囲に対応したサーバーで開いてください。'));
+    if (painting && !state.paintRequests) throw new Error(tr('AI 範囲に対応したサーバーで開いてください。'));
     const input = {
       ...scope,
       ...(sample && {reference:sample}), intent:match ? 'match_reference' : 'rough_shape',
@@ -1129,13 +1150,7 @@ async function init() {
       protectedVertexIds: [...protectedForAI], camera: viewer.cameraState()
     };
     if (extra.length) input.views = await Promise.all(extra.map(v=>requestView(v,viewer.overlay.viewName(v,pinned.indexOf(v)))));
-    if (painting && adapter) {
-      const link = await api('paint-status', null, adapter).catch(() => null);
-      if (link?.source !== location.origin || link.baseId !== state.baseId) {
-        throw new Error(tr('AI 範囲の接続がありません。作業画面を閉じずに、チャットで再接続を依頼してください。'));
-      }
-    }
-    const request = await write('requests', input, painting ? adapter : '');
+    const request = await write('requests', input);
     lastPoll++;
     notice(request.requestId, request.revision, painting ? '(' + (separate ? regions.length+tr(' か所・') : '') + request.vertexIds.length + tr(' 頂点') + (match ? tr('・見本付き') : '') +
       (extra.length ? '・'+extra.length+tr(' 視点') : '') + ') ' : '');
@@ -1355,7 +1370,7 @@ function setupModels(initial,getState,blocked) {
     $('importMesh').disabled=true;
     const format=f.name.split('.').pop().toLowerCase();
     if (!['obj','glb','stl'].includes(format)) return status(messages.unsupported_format,true);
-    if (f.size>24*1024*1024) return status(messages.model_limit,true);
+    if (f.size>48*1024*1024) return status(messages.model_limit,true);
     formatOptions('import',format);
     chosen=f;
     $('importMesh').disabled=false;

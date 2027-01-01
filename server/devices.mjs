@@ -36,7 +36,7 @@ async function body(req) {
 // Only the editor and operations for one workspace cross this listener.
 // Never relay a client-supplied URL, cookies, auth headers or filesystem paths.
 const assets=new Set(['/','/i18n.mjs','/en.mjs','/help.mjs','/editor.mjs','/viewer.mjs','/brush.mjs','/devices.mjs','/style.css',
-  '/OrbitControls.js','/three.module.js','/three.core.min.js']);
+  '/geometry.mjs','/OrbitControls.js','/three.module.js','/three.core.min.js']);
 const allowed={
   GET:/^(base|workspace|proposals|proposals\/proposal-[a-f0-9-]{36}|references\/req-[a-f0-9-]{36}|screenshots\/req-[a-f0-9-]{36}\/[1-9])$/,
   POST:/^(stroke|masks|clear-mask|undo|redo|requests|accept|reject)$/,
@@ -44,6 +44,8 @@ const allowed={
 };
 function relay(req,res,port,path) {
   const headers={origin:'http://127.0.0.1:'+port};
+  const from=req.headers['x-mesh-from'];
+  if (/^(base|[a-f0-9-]{36}\.\d{1,16})$/.test(from)) headers['x-mesh-from']=from;
   if (req.method!=='GET') headers['content-type']='application/json';
   if (/\bgzip\b/.test(req.headers['accept-encoding']??'')) headers['accept-encoding']='gzip';
   const proxy=request({host:'127.0.0.1',port,path,method:req.method,headers},reply=>{

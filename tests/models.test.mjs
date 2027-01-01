@@ -3,10 +3,57 @@ import {once} from 'node:events';
 import {test} from 'node:test';
 import {createStudio} from '../server/app.mjs';
 import {importMesh,exportMesh} from '../server/model-io.mjs';
+import * as T from 'three';
+import {topology} from '../core/brush.mjs';
+import {editGeometry} from '../editor/geometry.mjs';
 
 const obj='o Test\nv 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nvt 0 0\nvn 0 0 1\nusemtl clay\nf -4/1/1 -3/1/1 -2/1/1 -1/1/1\n';
 const encode=data=>Buffer.from(data).toString('base64');
 const original={name:'四角.obj',unit:'cm',up:'Z',data:encode(obj)};
+
+test('局所更新は全面再計算と一致し、動いた面・裏面・マスク・断面を拾い分ける',()=>{
+  const points=[],faces=[];
+  for (const z of [1,-1]) for (let y=0;y<17;y++) for (let x=0;x<17;x++) {
+    const i=points.length;
+    points.push([x,y,z+.1*Math.sin(x)*Math.cos(y)]);
+    if (x && y) faces.push([i-18,i-17,i],[i-18,i,i-1]);
+  }
+  const graph=topology(faces,points.length);
+  function build(rows) {
+    const geo=new T.BufferGeometry().setIndex(faces.flat());
+    geo.setAttribute('position',new T.Float32BufferAttribute(rows.flat(),3));
+    geo.computeVertexNormals();
+    geo.computeBoundingSphere();
+    return geo;
+  }
+  const geometry=build(points),fast=editGeometry(geometry,graph);
+  function compare(rows,ids) {
+    fast.update(rows,ids);
+    const expected=build(rows);
+    assert.deepEqual(geometry.attributes.position.array,expected.attributes.position.array);
+    assert.deepEqual(geometry.attributes.normal.array,expected.attributes.normal.array);
+    assert.deepEqual(geometry.index.array,expected.index.array);
+    const mesh=new T.Mesh(expected,new T.MeshBasicMaterial({side:T.DoubleSide}));
+    const hidden=new Set([144,145,161,162]);
+    for (const sign of [1,-1]) for (const mask of [null,hidden]) for (const cut of [false,true]) {
+      const visible=p=>!cut || p.z<0;
+      for (const x of [0,2.17,8.11,11.3,15.5,22.7]) {
+        const ray=new T.Raycaster(new T.Vector3(x,8.17,10*sign),new T.Vector3(0,0,-sign));
+        const hit=fast.pick(ray.ray,visible,mask);
+        const reference=ray.intersectObject(mesh).find(h=>visible(h.point) && !faces[h.faceIndex].some(id=>mask?.has(id)));
+        assert.deepEqual(hit?.point,reference?.point);
+        if (reference) assert.deepEqual(Object.values(hit.face),faces[reference.faceIndex]);
+      }
+    }
+  }
+  const next=points.slice();
+  next[144]=[25.6,8.23,3.1];
+  next[40]=[3,4.1,-1.7];
+  compare(next,new Map([[144,1],[40,.2]]));
+  compare(points,new Set([144,40]));
+  compare(next,null);
+  compare(points,new Set(points.keys()));
+});
 
 test('OBJの負のインデックス、元の面、UV、軸、倍率を保って編集を戻す',()=>{
   const model=importMesh(original);

@@ -5,7 +5,6 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { createStudio } from '../server/app.mjs';
-import { createAdapter } from '../server/legacy-requests.mjs';
 
 async function openEditor(t, { hasTouch = false, projectRoot, locale='ja-JP' } = {}) {
   const server = createStudio(undefined,projectRoot).listen(0, '127.0.0.1');
@@ -40,6 +39,7 @@ async function openEditor(t, { hasTouch = false, projectRoot, locale='ja-JP' } =
 for (const locale of ['ja-JP','en-US']) test('Help, tooltips and AI guide · '+locale,async t=>{
   const en=locale==='en-US';
   const {page,errors,external}=await openEditor(t,{locale,hasTouch:true});
+  assert.equal(await page.textContent('#status'),(en?'Running ':'起動中 ')+new URL(page.url()).port);
   const capture=async name=>{
     if(process.env.MESH_CAPTURE!=='1') return;
     const {mkdir}=await import('node:fs/promises');
@@ -1376,45 +1376,6 @@ test('半径と強さはホイールで変更でき、AI 範囲で点の周辺�
   await page.click('#grab');
   assert.equal(await page.isVisible('#cropPreview'),false);
   assert.equal(await page.isEnabled('#request'),false);
-  assert.deepEqual(errors,[]);
-});
-
-test('起動中の旧版と同じ API で AI 範囲外を固定し、切り抜きと履歴を保つ', async t => {
-  const {page,cli,errors} = await openEditor(t);
-  const {origin,port} = new URL(page.url());
-  const bridge = createAdapter(Number(port)).listen(0,'127.0.0.1');
-  t.after(()=>bridge.close());
-  await once(bridge,'listening');
-  const url = 'http://127.0.0.1:' + bridge.address().port + '/api/v1/';
-  const status = await page.evaluate(url=>fetch(url+'paint-status').then(r=>r.json()),url);
-  assert.equal(status.source,origin);
-  const image = await page.screenshot({clip:{x:250,y:230,width:250,height:200},type:'jpeg'});
-  const base = await cli('get_scene');
-  const {sceneId,baseId,revision} = base;
-  assert.equal(status.baseId,baseId);
-  const data = {
-    sceneId,baseId,revision,note:'見本の形に',intent:'match_reference',paintedVertexIds:[1592,1593],
-    camera:{projection:'orthographic',position:[1,2,3],target:[0,0,0],quaternion:[0,0,0,1],
-      zoom:1,viewport:[100,100],frustum:[-1,1,1,-1,.1,2000]},
-    reference:{name:'sample.jpg',mark:{n:1,label:'点',note:'',x:.5,y:.5,w:.5,h:.5},
-      sourceSize:[500,400],cropPx:[250,200,250,200],jpeg:image.toString('base64')}
-  };
-  const request = await page.evaluate(async ({url,data}) => {
-    const r = await fetch(url+'requests',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
-    return r.json();
-  },{url,data});
-  assert.deepEqual(request.vertexIds,[1592,1593]);
-  const {requestId} = request;
-  const raw = await cli('get_request');
-  assert.equal(raw.requestId,requestId);
-  assert.deepEqual(raw.vertexIds.filter(i=>!raw.protectedVertexIds.includes(i)),request.vertexIds);
-  assert.deepEqual(await fetch(url+'requests/'+requestId).then(r=>r.json()),request);
-  assert.equal((await fetch(url+'references/'+requestId).then(r=>r.json())).jpeg,data.reference.jpeg);
-  assert.equal((await fetch(url+'references/'+requestId,{headers:{origin:'https://example.invalid'}})).status,403);
-  assert.deepEqual(await cli('get_scene'),{...base,latestRequestId:requestId});
-  const offer = i => cli('submit_proposal',{sceneId,baseId,revision,requestId,deltasMm:[[i,0,1,0]],summary:'見本に合わせる'});
-  await assert.rejects(offer(1594),/protected_vertex/);
-  assert.equal((await offer(1592)).status,'pending');
   assert.deepEqual(errors,[]);
 });
 

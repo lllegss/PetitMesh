@@ -1,37 +1,51 @@
 // Shared by the local preview and the authoritative edit on release.
 export function topology(triangles, count, model) {
-  const neighbors = Array.from({ length: count }, () => new Set());
-  const edges = new Map();
-  const faces = Array.from({ length: count }, () => []);
-  for (const face of triangles) {
-    face.forEach((a, i) => {
-      const b = face[(i + 1) % 3];
-      faces[a].push(face);
-      neighbors[a].add(b);
-      neighbors[b].add(a);
-      const key = Math.min(a, b) * count + Math.max(a, b);
-      edges.set(key, (edges.get(key) ?? 0) + 1);
-    });
+  // Contiguous ranges of incident face IDs, in original triangle order.
+  const faceStart = new Uint32Array(count+1), faceIds = new Uint32Array(triangles.length*3);
+  for (const [a,b,c] of triangles) {
+    faceStart[a+1]++; faceStart[b+1]++; faceStart[c+1]++;
   }
+  for (let i=1;i<=count;i++) faceStart[i]+=faceStart[i-1];
+  const cursor=faceStart.slice();
+  for (let i=0;i<triangles.length;i++) {
+    const [a,b,c]=triangles[i];
+    faceIds[cursor[a]++]=i; faceIds[cursor[b]++]=i; faceIds[cursor[c]++]=i;
+  }
+  // Count edges at one vertex at a time. Retain the insertion order of
+  // the original neighbor sets, including the order used by smoothing.
+  const start=new Uint32Array(count+1), neighbors=new Uint32Array(2*faceIds.length);
+  const uses=cursor.fill(0), lock=!model || model.lockBoundary;
   const boundary = new Set();
-  for (const [key, uses] of edges) {
-    if (uses === 1) boundary.add(Math.floor(key / count)).add(key % count);
+  let end=0;
+  for (let i=0;i<count;i++) {
+    for (let k=faceStart[i];k<faceStart[i+1];k++) {
+      const [a,b,c]=triangles[faceIds[k]];
+      const first=i===a || i===c ? b : a, second=i===c ? a : c;
+      if (!uses[first]++) neighbors[end++]=first;
+      if (!uses[second]++) neighbors[end++]=second;
+    }
+    for (let k=start[i];k<end;k++) {
+      const j=neighbors[k];
+      if (lock && uses[j]===1) boundary.add(i);
+      uses[j]=0;
+    }
+    start[i+1]=end;
   }
-  if (model && !model.lockBoundary) boundary.clear();
   const factor=model ? Math.max(.00001,model.bounds.diagonal/200) : 1;
-  return { neighbors, boundary, faces, factor, minRadius: model ? Math.min(5,10**Math.floor(Math.log10(factor))) : 5,
+  return { start, neighbors, boundary, triangles, faceStart, faceIds, factor, minRadius: model ? Math.min(5,10**Math.floor(Math.log10(factor))) : 5,
     maxRadius:model ? Math.max(50,Math.round(factor*50)) : 50 };
 }
 
 // Shortest edge paths on the surface, so nearby disconnected sheets stay separate.
-export function region({ neighbors }, points, center, radius) {
+export function region({ start, neighbors }, points, center, radius) {
   const distances = new Map([[center, 0]]);
   const queue = [[center, 0]];
   for (let i = 0; i < queue.length; i++) {
     const [a, d] = queue[i];
     if (distances.get(a) !== d) continue;
     const [x, y, z] = points[a];
-    for (const b of neighbors[a]) {
+    for (let k=start[a];k<start[a+1];k++) {
+      const b=neighbors[k];
       const p = points[b];
       const next = d + Math.hypot(p[0] - x, p[1] - y, p[2] - z);
       if (next >= radius || next >= (distances.get(b) ?? Infinity)) continue;
@@ -54,10 +68,19 @@ export function mirrorMap(base,model) {
     const {center,diagonal}=model.bounds;
     const eps=diagonal*1e-6;
     const key=([x,y,z],sign=1)=>[sign*Math.round((x-center[0])/eps),Math.round(y/eps),Math.round(z/eps)].join(',');
-    const ids=new Map(base.map((p,i)=>[key(p),i]));
-    if (ids.size!==base.length) return null;
-    const pairs=base.map(p=>ids.get(key(p,-1)));
-    return pairs.includes(undefined) ? null : pairs;
+    const ids=new Map();
+    for (let i=0;i<base.length;i++) {
+      const k=key(base[i]);
+      if (ids.has(k)) return null;
+      ids.set(k,i);
+    }
+    const pairs=new Uint32Array(base.length);
+    for (let i=0;i<base.length;i++) {
+      const j=ids.get(key(base[i],-1));
+      if (j===undefined) return null;
+      pairs[i]=j;
+    }
+    return pairs;
   }
   const ids = new Map(base.map(([x,,z],i) => [x + ',' + z,i]));
   return base.map(([x,,z]) => ids.get(-x + ',' + z));
@@ -65,7 +88,8 @@ export function mirrorMap(base,model) {
 
 function normal(graph, points, id) {
   let x = 0, y = 0, z = 0;
-  for (const [a,b,c] of graph.faces[id]) {
+  for (let k=graph.faceStart[id];k<graph.faceStart[id+1];k++) {
+    const [a,b,c]=graph.triangles[graph.faceIds[k]];
     const p = points[a], q = points[b], r = points[c];
     const u = q[0]-p[0], v = q[1]-p[1], w = q[2]-p[2];
     x += v*(r[2]-p[2]) - w*(r[1]-p[1]);
@@ -100,11 +124,12 @@ function brushPlane(graph,points,area,pairs) {
 
 function smoothLayer(graph,points,mode) {
   const offsets=new Map();
+  const {start,neighbors}=graph;
   function offset(i) {
     if (offsets.has(i)) return offsets.get(i);
-    const group=graph.neighbors[i], sum=[0,0,0];
-    for (const j of group) for (let k=0;k<3;k++) sum[k]+=points[j][k];
-    const delta=group.size ? sum.map((v,k)=>v/group.size-points[i][k]) : sum;
+    const count=start[i+1]-start[i], sum=[0,0,0];
+    for (let j=start[i];j<start[i+1];j++) for (let k=0;k<3;k++) sum[k]+=points[neighbors[j]][k];
+    const delta=count ? sum.map((v,k)=>v/count-points[i][k]) : sum;
     offsets.set(i,delta);
     return delta;
   }
@@ -120,13 +145,13 @@ function smoothLayer(graph,points,mode) {
     if (mode==='surface') {
       // Neighboring offsets share the curvature of a broad round surface.
       // Cancel that common motion, damping the two-pass filter for stability.
-      const group=graph.neighbors[id], mean=[0,0,0];
-      if (!group.size) return p;
-      for (const j of group) {
-        const d=offset(j);
+      const count=start[id+1]-start[id], mean=[0,0,0];
+      if (!count) return p;
+      for (let j=start[id];j<start[id+1];j++) {
+        const d=offset(neighbors[j]);
         for (let k=0;k<3;k++) mean[k]+=d[k];
       }
-      return p.map((v,k)=>v+w*.45*(delta[k]-mean[k]/group.size));
+      return p.map((v,k)=>v+w*.45*(delta[k]-mean[k]/count));
     }
     if (mode==='relax') {
       const n=normal(graph,points,id);
@@ -141,9 +166,11 @@ function smoothLayer(graph,points,mode) {
 // Repeated samples cannot pile up at low mouse speed. Client and server
 // replay the same vertex IDs, independent of frame rate.
 export function beginStroke(graph, base, points, mask, options) {
-  let layer = makeLayer(graph,base,points,mask,options);
+  const affected=new Set();
+  let layer = makeLayer(graph,base,points,mask,options,affected);
   let accumulated = false;
   return {
+    affected,
     get weights() { return layer.weights; },
     add: id => layer.add(id),
     preview: delta => layer.preview(delta),
@@ -151,18 +178,19 @@ export function beginStroke(graph, base, points, mask, options) {
     advance() {
       const result = layer.preview();
       accumulated ||= layer.changed();
-      layer = makeLayer(graph,base,result.points,mask,options);
+      layer = makeLayer(graph,base,result.points,mask,options,affected);
     }
   };
 }
 
-function makeLayer(graph, base, points, mask, options) {
+function makeLayer(graph, base, points, mask, options, affected) {
   const { brush, radiusMm, strength, mirror, smoothMode='normal' } = options;
   const smooth=brush==='smooth' && smoothLayer(graph,points,smoothMode);
   const flatten=smooth && smoothMode==='flatten';
   const weights = new Map(), sources = new Map();
-  const next = points.slice(), nextMask = new Set(mask);
   const masking = brush === 'mask' || brush === 'erase';
+  // Hover only needs weights. Allocate the edit buffer on first preview.
+  let next, nextMask;
   const touched = new Set();
   function include(id, source, w) {
     if (w <= (weights.get(id) ?? 0)) return;
@@ -180,6 +208,8 @@ function makeLayer(graph, base, points, mask, options) {
     }
   }
   function preview(delta) {
+    next ??= masking ? points : points.slice();
+    nextMask ??= masking ? new Set(mask) : mask;
     for (const id of brush === 'grab' ? weights.keys() : touched) {
       if (graph.boundary.has(id)) continue;
       if (masking) {
@@ -188,6 +218,7 @@ function makeLayer(graph, base, points, mask, options) {
         continue;
       }
       if (mask.has(id)) continue;
+      affected.add(id);
       const source = sources.get(id);
       const p = points[id], w = weights.get(id)*strength;
       if (brush === 'restore') {
@@ -205,6 +236,7 @@ function makeLayer(graph, base, points, mask, options) {
     return { points: next, mask: nextMask };
   }
   function changed() {
+    if (!next) return false;
     if (masking) return nextMask.size !== mask.size;
     for (const id of weights.keys()) {
       if (next[id].some((v,k)=>Math.abs(v-points[id][k])>1e-10)) return true;

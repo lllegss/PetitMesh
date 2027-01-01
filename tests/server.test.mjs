@@ -1,10 +1,80 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
+import { createServer } from 'node:http';
 import { test } from 'node:test';
-import { createStudio } from '../server/app.mjs';
+import { createStudio, runningStudio } from '../server/app.mjs';
 import { makeScene } from '../server/sample.mjs';
 import { workspace } from '../server/workspace.mjs';
 import { beginStroke,topology } from '../core/brush.mjs';
+
+test('起動確認は現行版と旧版を区別し、他のサービスやリダイレクトを再利用しない',async t=>{
+  async function listen(server) {
+    server.listen(0,'127.0.0.1');
+    await once(server,'listening');
+    t.after(()=>server.close());
+    return server.address().port;
+  }
+  const current=await listen(createStudio());
+  assert.equal(await runningStudio(current),'current');
+  const {sceneId,baseId}=makeScene().ref;
+  let response={sceneId,baseId,maskIds:[],positionsMm:[]};
+  const previous=await listen(createServer((req,res)=>{
+    if (response) res.end(JSON.stringify(response));
+    else {
+      res.writeHead(302,{Location:'http://127.0.0.1:'+current+'/api/v1/workspace'});
+      res.end();
+    }
+  }));
+  assert.equal(await runningStudio(previous),'legacy');
+  response={ok:true};
+  assert.equal(await runningStudio(previous),'other');
+  response=null;
+  assert.equal(await runningStudio(previous),'other');
+});
+
+test('直前の版だけに差分を返し、連続ブラシやカーブの履歴と依頼時の形を保つ',()=>{
+  const source=makeScene(), s=workspace(source);
+  const read=()=>s.read('workspace');
+  const before=s.forClient(read(),'base');
+  assert.equal(before.positionsMm,undefined);
+  const at=n=>before.syncId+'.'+n;
+  let rows=source.mesh.positionsMm;
+  function edit(path,data) {
+    const scene=s.read('scene'),from=at(scene.revision);
+    const full=s.write(path,{...scene,...data});
+    const patch=s.forClient(full,from);
+    assert.equal(patch.from,from);
+    assert.ok(!patch.positionsMm);
+    const next=rows.slice();
+    for (const [i,...p] of patch.moved) next[i]=p;
+    assert.deepEqual(next,full.positionsMm);
+    assert.deepEqual(s.forClient(read(),from),patch);
+    rows=next;
+    return patch;
+  }
+  const step=edit('stroke',{brush:'inflate',mirror:true,centers:[1589,1587,1610,1612],radiusMm:9,splits:[2]});
+  assert.ok(step.moved.length>4 && !step.maskIds);
+  const snapshot=rows;
+  const request=s.write('requests',{...s.read('scene'),paintedVertexIds:[1589],intent:'rough_shape',note:'',
+    camera:{projection:'orthographic',position:[0,0,5],target:[0,0,0],quaternion:[0,0,0,1],
+      zoom:1,viewport:[100,100],frustum:[-1,1,1,-1,.1,2000]}});
+  edit('stroke',{brush:'line',centers:[1589,1590],radiusMm:8,deltasMm:[[1,2,0],[0,1,0]]});
+  const curve=rows;
+  assert.deepEqual(s.forClient(read(),at(0)).positionsMm,curve);
+  assert.deepEqual(s.forClient(read(),workspace(source).syncId+'.1').positionsMm,curve);
+  const mask=edit('stroke',{brush:'mask',centers:[1588],radiusMm:10});
+  assert.deepEqual(mask.moved,[]);
+  assert.ok(mask.maskIds.includes(1588));
+  edit('undo'); edit('undo');
+  assert.deepEqual(rows,snapshot);
+  edit('undo');
+  assert.deepEqual(rows,source.mesh.positionsMm);
+  edit('redo'); edit('redo'); edit('redo');
+  assert.deepEqual(rows,curve);
+  assert.deepEqual(read().maskIds,mask.maskIds);
+  assert.deepEqual(s.read('snapshots/'+request.requestId).positionsMm,snapshot);
+  assert.ok(!read().syncId);
+});
 
 test('複数のマスクは選択中だけ手と AI を保護し、旧保存や履歴も復元する',()=>{
   const source=makeScene(), studio=workspace(source);

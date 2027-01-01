@@ -51,10 +51,17 @@ test('端末連携は PC で開始、1 台と 1 作業だけを許可し、終�
   assert.equal((await fetch(url+new URL(aiUrl).pathname.slice(1),{headers:{authorization:'Bearer '+token}})).status,403);
   const {sceneId,baseId,revision,vertexCount}=await (await get('workspace')).json();
   assert.equal(vertexCount,3);
+  const sync=from=>fetch(url+'api/v1/workspace',{headers:{authorization:'Bearer '+token,'X-Mesh-From':from}}).then(r=>r.json());
+  const initial=await sync('base');
+  assert.ok(initial.syncId && !initial.positionsMm);
   const stroke={sceneId,baseId,revision,centers:[0],strength:1,radiusMm:1,brush:'grab',deltaMm:[1,2,3]};
   const edit=()=>post(url+'api/v1/stroke',stroke,undefined,token);
   assert.equal((await edit()).status,200);
   assert.equal((await edit()).status,409);
+  const change=await sync(initial.syncId+'.0');
+  assert.deepEqual(change.moved,[[0,1,2,3]]);
+  assert.equal(change.positionsMm,undefined);
+  assert.deepEqual((await sync(initial.syncId+'.2')).positionsMm[0],[1,2,3]);
   assert.deepEqual((await (await fetch(pc+'models/'+key+'/workspace')).json()).positionsMm[0],[1,2,3]);
   assert.equal((await (await fetch(pc+'scene')).json()).revision,0);
   assert.equal((await (await post(manage,{action:'stop'})).json()).active,false);

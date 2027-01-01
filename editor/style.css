@@ -83,7 +83,7 @@ h2 { font-size: 16px; font-weight: 600; letter-spacing: .04em }
   #helpTopics button:nth-child(n+4) { grid-column:span 3 }
 }
 :lang(en) #aiLinkCopy span { margin-left:3px }
-@media(max-width:1100px) { header:has(#language) { gap:6px; padding-inline:8px } }
+@media(max-width:1280px) { header:has(#language) { gap:6px; padding-inline:8px } }
 @media(max-width:780px) { header:has(#language) #revision { display:none } }
 @media(max-width:455px) {
   header:has(#language) .logo { display:none }
@@ -709,7 +709,7 @@ header .label { max-width:15vw; white-space:nowrap; overflow:hidden; text-overfl
 @media(max-width:1000px) { header:has(#pairMenu:not([hidden])) .label { display:none } }
 @media(max-width:860px) { header:has(#pairMenu:not([hidden])) h1 { display:none } }
 @media(max-width:740px) { header:has(#pairMenu:not([hidden])) { gap:6px; padding-inline:8px } }
-@media(max-width:600px) { header:has(#pairMenu:not([hidden])) #status { font-size:0 } }
+@media(max-width:680px) { header:has(#pairMenu:not([hidden])) #status { font-size:0 } }
 @media(max-width:430px) { header:has(#pairMenu:not([hidden])) .logo { display:none } }
 @media(max-width:380px) { header:has(#pairMenu:not([hidden])) { gap:3px; padding-inline:4px } #pairMenu { padding:5px 4px } }
 @media(min-width:350px) and (max-width:515px) {

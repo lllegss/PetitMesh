@@ -10,16 +10,16 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 ROOT = Path(__file__).resolve().parents[1]
 FILES = """
 .gitignore AGENTS.md HANDOFF.md LICENSE README.md SOURCE_MAP.md THIRD_PARTY_NOTICES.md
-START.cmd package.json package-lock.json
+START.cmd 起動確認.cmd package.json package-lock.json
 .agents/skills/mesh-studio/SKILL.md .agents/skills/mesh-studio/agents/openai.yaml
 ai/cli.mjs ai/edit.cjs ai/local.mjs
 core/brief.mjs core/brush.mjs core/sample.mjs core/sample.py core/smooth.py
 docs/AI.md docs/DESIGN.md docs/QUICKSTART.en.md docs/RELEASE.md
-editor/devices.mjs editor/editor.mjs editor/en.mjs editor/help.mjs editor/i18n.mjs editor/index.html editor/style.css editor/viewer.mjs
-server/app.mjs server/ai-link.mjs server/devices.mjs server/legacy-requests.mjs server/model-io.mjs
+editor/devices.mjs editor/editor.mjs editor/en.mjs editor/geometry.mjs editor/help.mjs editor/i18n.mjs editor/index.html editor/style.css editor/viewer.mjs
+server/app.mjs server/ai-link.mjs server/devices.mjs server/model-io.mjs
 server/projects.mjs server/sample.mjs server/start.mjs server/workspace.mjs
 tests/ai.test.mjs tests/browser.test.mjs tests/devices.test.mjs
-tests/models.test.mjs tests/server.test.mjs tests/startup.mjs tests/touch.test.mjs
+tests/large-mesh.mjs tests/models.test.mjs tests/server.test.mjs tests/startup.mjs tests/touch.test.mjs
 tools/release.py output/.gitignore projects/.gitignore
 """.split()
 

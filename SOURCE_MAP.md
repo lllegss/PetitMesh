@@ -15,10 +15,11 @@
 | 小窓の視点登録、切り替え、メインと入替、移動とサイズ変更 | [viewer.mjs](editor/viewer.mjs) の `createPinnedView` と `createImageOverlay`、[画面](editor/index.html) の `#pinned`、[スタイル](editor/style.css) |
 | AI 範囲の塗り分け・履歴、見本の切り抜きと確認、依頼の固定 | [viewer.mjs](editor/viewer.mjs) ・ [editor.mjs](editor/editor.mjs) ・ [workspace.mjs](server/workspace.mjs) |
 | 場所別の指示、番号、スクショの添付、個別取得 | [editor.mjs](editor/editor.mjs) の `regionUI` ・ [viewer.mjs](editor/viewer.mjs) の `setPins` と `captureRegion` ・ [workspace.mjs](server/workspace.mjs) ・ [brief.mjs](core/brief.mjs) ・ [ai-link.mjs](server/ai-link.mjs) ・ [cli.mjs](ai/cli.mjs) |
-| 更新前から起動中の 9343 専用の一時接続 | [server/legacy-requests.mjs](server/legacy-requests.mjs) |
 | 3D 表示、ブラシのプレビュー、カーブの制御点・手描き・丸み・補間、視点 | [editor/viewer.mjs](editor/viewer.mjs) |
 | 表示モード、変形量の色分け、頂点、透過、軸視点、視点に追従する光源、断面 | [editor/viewer.mjs](editor/viewer.mjs) の `displaySettings` と `createViewLighting`、[editor/index.html](editor/index.html) の `#lookPanel`、[editor/style.css](editor/style.css) |
 | 接続関係、範囲、変形の共通計算 | [core/brush.mjs](core/brush.mjs) |
+| 座標・法線の部分更新、面の高速選択と外接箱の更新 | [editor/geometry.mjs](editor/geometry.mjs) ・ [editor/viewer.mjs](editor/viewer.mjs) |
+| 編集差分の送受信、直前の版からの同期 | [server/workspace.mjs](server/workspace.mjs) ・ [server/app.mjs](server/app.mjs) ・ [editor/editor.mjs](editor/editor.mjs) |
 | 版・履歴、固定した依頼、提案と検証 | [server/workspace.mjs](server/workspace.mjs) |
 | OBJ・STL・GLB の解析、座標変換、書き出し | [server/model-io.mjs](server/model-io.mjs) |
 | モデルの選択、ドロップ、ダウンロード、作業ごとの API | [editor/editor.mjs](editor/editor.mjs) の `setupModels` ・ [server/app.mjs](server/app.mjs) |
@@ -27,7 +28,7 @@
 | プロジェクトの一覧・原本を含む永続化と復元 | [server/projects.mjs](server/projects.mjs) ・ [editor/editor.mjs](editor/editor.mjs) ・ [server/app.mjs](server/app.mjs) |
 | 小窓の輪郭差、視点ごとの配置、AI 添付、反映率 | [viewer.mjs](editor/viewer.mjs) の `drawContours` と `viewCamera`、[editor.mjs](editor/editor.mjs) の `requestView` と `render`、[workspace.mjs](server/workspace.mjs) |
 | 試用する変位の平滑化 | [core/smooth.py](core/smooth.py) |
-| ローカル起動とポート | [server/start.mjs](server/start.mjs) |
+| ローカル起動、起動確認とポート | [START.cmd](START.cmd) ・ [起動確認.cmd](起動確認.cmd) ・ [server/start.mjs](server/start.mjs) ・ [server/app.mjs](server/app.mjs) |
 | 配信するファイル、API のルーティング | [server/app.mjs](server/app.mjs) |
 | モデル別の AI 接続 URL、依頼の状態、比較案の提出 | [server/app.mjs](server/app.mjs) ・ [server/ai-link.mjs](server/ai-link.mjs) ・ [editor/editor.mjs](editor/editor.mjs) の `copyAiUrl` |
 | 初回の依頼文と、取得・検証・差分提出を行う Node.js 用の補助ファイル | [server/ai-link.mjs](server/ai-link.mjs) の `aiPrompt` ・ [editor/editor.mjs](editor/editor.mjs) の `copyAiPrompt` ・ [ai/edit.cjs](ai/edit.cjs) |
@@ -42,6 +43,7 @@
 | モデル変換、破損データ、作業の分離、再起動後の復元 | [tests/models.test.mjs](tests/models.test.mjs) |
 | 端末連携のアクセス制限、QR 読み取り、タッチと PC の共同編集 | [tests/devices.test.mjs](tests/devices.test.mjs) ・ [tests/touch.test.mjs](tests/touch.test.mjs) |
 | 初期表示の時間と転送量 | [tests/startup.mjs](tests/startup.mjs) |
+| 50 万頂点の GLB を生成してブラウザで編集・書き出し | [tests/large-mesh.mjs](tests/large-mesh.mjs) |
 
 ## どこに何を残すか
 

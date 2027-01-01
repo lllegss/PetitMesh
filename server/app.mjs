@@ -17,6 +17,7 @@ const files = new Map([
   ['/devices.mjs', 'editor/devices.mjs'],
   ['/brush.mjs', 'core/brush.mjs'],
   ['/viewer.mjs', 'editor/viewer.mjs'],
+  ['/geometry.mjs', 'editor/geometry.mjs'],
   ['/style.css', 'editor/style.css'],
   ['/three.module.js', 'node_modules/three/build/three.module.min.js'],
   ['/three.core.min.js', 'node_modules/three/build/three.core.min.js'],
@@ -28,6 +29,23 @@ export function portFromEnv() {
   const port = Number(process.env.MESH_STUDIO_PORT ?? 9343);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('MESH_STUDIO_PORT が不正です。');
   return port;
+}
+
+// Older processes serve today's editor files with yesterday's route table.
+// Only reuse a server that speaks the current workspace protocol.
+export async function runningStudio(port) {
+  try {
+    const response=await fetch('http://127.0.0.1:'+port+'/api/v1/workspace',{
+      headers:{'X-Mesh-From':'base'},redirect:'manual',signal:AbortSignal.timeout(3000)
+    });
+    if (!response.ok) return 'other';
+    const state=await response.json();
+    if (state?.sceneId!=='surface-sample' || !Array.isArray(state.maskIds) ||
+        !/^[a-f0-9]{64}$/.test(state.baseId)) return 'other';
+    return state.modelIO && state.syncId ? 'current' : 'legacy';
+  } catch (error) {
+    return error.cause?.code==='ECONNREFUSED' ? 'offline' : 'unknown';
+  }
 }
 
 async function readJson(req, host, limit) {
@@ -97,6 +115,9 @@ export function createStudio(resume, projectRoot, deviceOptions, importedSource)
         const context = sessions.get(key);
         if (!context) throw new ApiError('missing_model',404);
         const {studio,projects,obj} = context;
+        const from=req.headers['x-mesh-from'];
+        if (req.method==='GET' && resource==='workspace') return json(200,studio.forClient(studio.read(resource),from));
+        if (from && req.method==='GET' && resource==='proposals') return json(200,{...studio.read(resource),syncId:studio.syncId});
         if (req.method==='GET' && resource==='ai-link') return json(200,{url:'http://'+host+'/ai/'+context.link});
         if (req.method==='GET' && resource.startsWith('ai-prompt/'))
           return json(200,aiPrompt(studio,'http://'+host+'/ai/'+context.link,resource.slice('ai-prompt/'.length),english));
@@ -111,7 +132,7 @@ export function createStudio(resume, projectRoot, deviceOptions, importedSource)
         if (req.method !== (resource === 'selection' ? 'PUT' : 'POST')) {
           return json(405, { error: 'method_not_allowed' });
         }
-        const limit = (resource==='selection' ? 1 : resource==='projects' ? 96*1024 : resource==='models' ? 33*1024 :
+        const limit = (resource==='selection' ? 1 : resource==='projects' ? 96*1024 : resource==='models' ? 65*1024 :
           resource==='requests' ? 8192 : resource==='proposals' ? 16384 : 512)*1024;
         const input=await readJson(req,host,limit);
         if (resource==='models') {
@@ -135,11 +156,11 @@ export function createStudio(resume, projectRoot, deviceOptions, importedSource)
         if (resource==='projects') return json(200,await projects.save(input));
         if (resource==='restore') {
           const {model} = await projects.load(input?.id);
-          return json(200,studio.restore(input,model));
+          return json(200,studio.forClient(studio.restore(input,model),from));
         }
         const result=studio.write(resource, input);
         if (resource==='requests') active=key;
-        return json(200,result);
+        return json(200,studio.forClient(result,from));
       }
       if (req.method !== 'GET') return json(405, { error: 'method_not_allowed' });
       const file = files.get(path);
